@@ -58,10 +58,53 @@ To set it up manually instead (e.g. ahead of time, or to troubleshoot), you can 
 ## Tour
 
 ### Library (Review)
-Search and filter your collection by title, author, keyword, year, journal, or article type. Click any row to see the full extracted metadata and AI-generated summary (theoretical frameworks, objectives, methodology, discussion/limitations). Open the source PDF in one click.
+Search and filter your collection by title, author, keyword, year, journal, or article type. Click any row to open its detail card:
+
+![Article detail](assets/screenshots/article-detail.png)
+
+- The AI-generated abstract, plus four expandable sections with a deeper academic summary: **theoretical frameworks**, **objectives & hypotheses**, **methodology & findings**, **discussion & limitations**.
+- The full **APA reference**, ready to copy.
+- A **DOI** link that opens the publisher's page.
+- An **Open PDF** button that opens the source file directly inside LitMind, no need to go hunting for it in Finder.
 
 ### Assistant
-Ask questions about your literature in plain language. The assistant retrieves relevant passages from your full-text index and answers with citations back to the source articles — a lightweight RAG chat over your own library.
+Ask questions about your literature in plain language. The assistant answers with citations back to the source articles, and works in two modes:
+
+**Standard mode** answers from titles, keywords and abstracts — fast, good for broad questions:
+
+![Assistant standard mode](assets/screenshots/assistant-light.png)
+
+**Deep search** loads the full text of every relevant paper before answering — slower, but pulls in specific findings, numbers and quotes you won't get from an abstract alone:
+
+![Assistant deep search mode](assets/screenshots/assistant-deep.png)
+
+**Save chat** exports the whole conversation as a `.txt` file, with a References section listing the full APA citation of every article that came up — handy for pulling a reading list straight out of a chat:
+
+```
+LitMind — Assistant chat transcript
+7/14/2026, 5:05:10 PM
+
+You:
+explain the relationship between moral foundations and political ideology
+
+Assistant:
+The relationship between moral foundations and political ideology is a key area
+of research, particularly within Moral Foundations Theory (MFT)...
+[... rest of the answer ...]
+
+References
+
+Atari, M., Haidt, J., Graham, J., Koleva, S., Stevens, S. T., & Dehghani, M. (2023).
+Morality beyond the WEIRD: How the nomological network of morality varies across
+cultures. Journal of Personality and Social Psychology, 125(5), 1157–1188.
+https://doi.org/10.1037/pspp0000470
+
+Boss, H. (2022). Gen-Z and millennial perceptions of social justice messages from
+churches: Identifying effective messaging frames using Moral Foundations Theory
+(Departmental Honors Thesis, Texas Christian University).
+
+[... one entry per cited article ...]
+```
 
 ### Network
 Visualizes your library as a graph — co-authorship, citation links, or shared keywords — so you can spot clusters and connections that aren't obvious from a table.
@@ -77,6 +120,8 @@ Runs a 4-step pipeline: process new PDFs with Gemini → check for duplicates (D
 If your library folder lives in Dropbox/iCloud, LitMind on a second machine will pick up the same data once sync completes. Only run **Update Library** from one machine at a time — since the database file is rewritten in full on each update, running updates from two machines close together (before sync catches up) can create conflicted copies.
 
 ## Support
+
+Questions, bugs, feature requests? Email [telesca.giovanni@gmail.com](mailto:telesca.giovanni@gmail.com).
 
 If you find LitMind useful, a coffee is always appreciated: [buymeacoffee.com/telescagioe](https://buymeacoffee.com/telescagioe) ☕
 
