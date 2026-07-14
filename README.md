@@ -1,0 +1,89 @@
+<p align="center">
+  <img src="app-src/assets/icon.svg.png" width="120" alt="LitMind icon">
+</p>
+
+<h1 align="center">LitMind</h1>
+<p align="center"><em>AI-powered research library</em></p>
+
+---
+
+LitMind is a desktop app for researchers who manage a personal library of scientific
+articles. It reads your PDFs, uses Gemini to extract metadata and deep summaries for
+each one, and gives you a searchable database, a chat assistant over your full-text
+library, co-author/citation/keyword network views, and an analytics dashboard — all
+running locally, offline-capable once your library is indexed.
+
+## Screenshots
+
+|                              |                                |
+| ---------------------------- | ------------------------------ |
+| ![Library](assets/screenshots/library.png) | ![Network](assets/screenshots/network.png) |
+| ![Analytics](assets/screenshots/analytics.png) | ![Assistant](assets/screenshots/assistant.png) |
+
+## Requirements
+
+- macOS (Apple Silicon or Intel)
+- A Gemini API key (see below) — only needed if you want to *update* the library or use the Assistant chat. Browsing an already-built library needs no API key.
+- Python 3 — only needed for the **Update Library** feature (see below). Browsing, search, the Assistant, Network and Analytics views work without it.
+
+## Getting a Gemini API key
+
+1. Go to [Google AI Studio](https://aistudio.google.com/apikey) and sign in with a Google account.
+2. Click **Create API key** (create a new Google Cloud project if it asks — the default option is fine).
+3. Copy the key (starts with `AIza...`) and paste it into LitMind's Update panel the first time you run an update, or into the Assistant. It's saved after that — you won't need to paste it again.
+
+**About cost:** the API is pay-as-you-go, billed by usage, not a flat subscription. There's a free tier, but it's rate-limited and easy to hit if you're processing many articles at once. For reference, processing a personal library of ~1,700 articles (metadata + summaries for each, plus ongoing Assistant chat use) cost around **€17 over 90 days** of fairly intensive use. Light, occasional use (browsing + a few Assistant questions, no bulk updates) costs a lot less. Check current pricing at [ai.google.dev/pricing](https://ai.google.dev/pricing) and keep an eye on usage in the [Google AI Studio](https://aistudio.google.com/) dashboard if you're cost-conscious.
+
+## Installing
+
+1. Download `LitMind-<version>-arm64.dmg` (Apple Silicon Macs) or `LitMind-<version>.dmg` (Intel Macs) from the [Releases](../../releases) page.
+2. Open the DMG and drag **LitMind** into **Applications**.
+3. LitMind isn't notarized by Apple, so the first time you open it macOS will refuse with an "unidentified developer" warning. To get past it just once:
+   **Right-click (or Control-click) LitMind → Open → Open.**
+   After that, it opens normally with a regular double-click.
+4. On first launch, LitMind asks you to pick a folder — this is where your library lives (PDFs at the top level, plus a `Literature_database` subfolder LitMind manages for you). Pick an empty folder to start fresh, or point it at an existing LitMind library folder to pick up where you left off. A Dropbox/iCloud folder works well if you want the library to follow you across machines.
+
+An **Uninstall LitMind.command** script is copied next to the app on first launch — double-click it any time to remove the app and its saved settings. It will never delete your library data without asking you explicitly first.
+
+## The Update feature and Python
+
+Browsing, searching, the Assistant, Network and Analytics views all work out of the box, no setup needed. Only the **Update Library** button (which processes new PDFs, checks duplicates, fetches citation counts, and builds the full-text search index) needs Python 3.
+
+If you already have Python 3 installed (macOS ships with one), you don't need to do anything: the first time you click **Update Library**, LitMind checks for the required packages (`google-genai`, `pypdf`) and installs them automatically if missing — you'll see it happen in the log, no terminal needed.
+
+The only thing LitMind can't do for you is install Python itself. If it's genuinely missing, LitMind tells you so and points to [python.org/downloads](https://www.python.org/downloads/) (or `brew install python3`) — install it, then click Update again.
+
+To set it up manually instead (e.g. ahead of time, or to troubleshoot), you can still run `./setup.sh` from a terminal inside your library folder's `Literature_database` subfolder.
+
+## Tour
+
+### Library (Review)
+Search and filter your collection by title, author, keyword, year, journal, or article type. Click any row to see the full extracted metadata and AI-generated summary (theoretical frameworks, objectives, methodology, discussion/limitations). Open the source PDF in one click.
+
+### Assistant
+Ask questions about your literature in plain language. The assistant retrieves relevant passages from your full-text index and answers with citations back to the source articles — a lightweight RAG chat over your own library.
+
+### Network
+Visualizes your library as a graph — co-authorship, citation links, or shared keywords — so you can spot clusters and connections that aren't obvious from a table.
+
+### Analytics
+An 8-section dashboard (publication trends over time, top journals, article types, keyword frequency, and more) built with Chart.js.
+
+### Update Library
+Runs a 4-step pipeline: process new PDFs with Gemini → check for duplicates (DOI/title matching, asks before merging) → fetch citation counts from CrossRef → rebuild the full-text search index. Choose **Fast** (only new articles) or **Full** (refresh citation counts for everything). You can cancel mid-run, and a summary report tells you what succeeded, what failed, and why.
+
+## Notes on syncing across machines
+
+If your library folder lives in Dropbox/iCloud, LitMind on a second machine will pick up the same data once sync completes. Only run **Update Library** from one machine at a time — since the database file is rewritten in full on each update, running updates from two machines close together (before sync catches up) can create conflicted copies.
+
+## Support
+
+If you find LitMind useful, a coffee is always appreciated: [buymeacoffee.com/telescagioe](https://buymeacoffee.com/telescagioe) ☕
+
+## Credits
+
+Built by Giovanni Telesca. Uses [Google Gemini](https://ai.google.dev/) for article analysis and chat, [CrossRef](https://www.crossref.org/) for citation data, [vis-network](https://visjs.github.io/vis-network/) and [Chart.js](https://www.chartjs.org/) for visualizations.
+
+## License
+
+[MIT](LICENSE)

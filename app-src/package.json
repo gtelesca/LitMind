@@ -1,0 +1,53 @@
+{
+  "name": "litmind",
+  "version": "1.0.0",
+  "description": "LitMind – AI-powered research library",
+  "author": "Giovanni Telesca",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.giovannitelesca.litmind",
+    "productName": "LitMind",
+    "directories": {
+      "output": "../LitMind Build"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "assets/icon.icns",
+      "identity": null,
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] }
+      ]
+    },
+    "dmg": {
+      "window": { "width": 540, "height": 380 },
+      "contents": [
+        { "x": 140, "y": 150, "type": "file" },
+        { "x": 400, "y": 150, "type": "link", "path": "/Applications" },
+        { "x": 270, "y": 290, "type": "file", "path": "../Uninstall LitMind.command" }
+      ]
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "assets/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../Literature_database",
+        "to": "Literature_database"
+      },
+      {
+        "from": "../Uninstall LitMind.command",
+        "to": "Uninstall LitMind.command"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  }
+}

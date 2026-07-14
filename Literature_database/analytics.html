@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LitMind – Analytics</title>
+<script src="vendor/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg:#f5f5f5; --bg-surface:#fff; --bg-header:#2a2a2a;
+    --text:#1a1a1a; --text-muted:#666; --text-light:#999;
+    --border:#ddd; --input-bg:#fff; --accent:#4a7fa5;
+    --btn-border:#bbb; --shadow:rgba(0,0,0,0.08);
+  }
+  [data-theme="dark"] {
+    --bg:#1a1a1a; --bg-surface:#242424; --bg-header:#111;
+    --text:#e8e8e8; --text-muted:#aaa; --text-light:#555;
+    --border:#3a3a3a; --input-bg:#2a2a2a; --accent:#6aaddb;
+    --btn-border:#555; --shadow:rgba(0,0,0,0.3);
+  }
+  body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; font-size:14px; color:var(--text); background:var(--bg); min-height:100vh; }
+
+  .top-bar { display:flex; align-items:center; gap:1rem; padding:0 1.2rem; height:52px; background:var(--bg-header); color:#e8e8e8; position:relative; }
+  .top-bar h1 { font-size:1rem; font-weight:600; color:#e8e8e8; }
+  .page-tabs { display:flex; gap:0.25rem; background:rgba(255,255,255,0.08); border-radius:8px; padding:0.2rem; position:absolute; left:50%; transform:translateX(-50%); }
+  .page-tab { padding:0.25rem 0.9rem; border-radius:6px; font-size:0.82rem; font-family:inherit; color:#aaa; text-decoration:none; transition:background 0.15s,color 0.15s; }
+  .page-tab:hover { color:#fff; }
+  .page-tab.active { background:#3a3a3a; color:#fff; }
+  #theme-btn { background:none; border:1px solid #555; border-radius:20px; padding:0.2rem 0.7rem; font-family:inherit; font-size:0.75rem; color:#aaa; cursor:pointer; }
+  #theme-btn:hover { background:rgba(255,255,255,0.1); color:#fff; }
+
+  .content { padding:1.5rem 2rem; max-width:1400px; margin:0 auto; }
+
+  .section-tabs { display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:1.5rem; border-bottom:1px solid var(--border); padding-bottom:0; }
+  .section-tab { padding:0.5rem 1.1rem; font-family:inherit; font-size:0.82rem; color:var(--text-muted); background:none; border:none; cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color 0.15s; white-space:nowrap; }
+  .section-tab:hover { color:var(--text); }
+  .section-tab.active { color:var(--text); border-bottom-color:var(--accent); font-weight:600; }
+  .section { display:none; }
+  .section.active { display:block; }
+
+  .controls { display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center; margin-bottom:1rem; padding:0.7rem 1rem; background:var(--bg-surface); border-radius:8px; border:1px solid var(--border); }
+  .controls label { font-size:0.82rem; color:var(--text-muted); white-space:nowrap; }
+  input[type="search"], select { padding:0.35rem 0.6rem; border:1px solid var(--border); border-radius:6px; font-family:inherit; font-size:0.82rem; background:var(--input-bg); color:var(--text); outline:none; }
+  .btn { padding:0.35rem 0.9rem; border:1px solid var(--btn-border); border-radius:6px; background:var(--bg-surface); font-family:inherit; font-size:0.82rem; color:var(--text-muted); cursor:pointer; transition:background 0.15s; }
+  .btn:hover { background:var(--border); color:var(--text); }
+  .btn.danger { border-color:#e07b39; color:#e07b39; }
+  .btn.danger:hover { background:#e07b39; color:#fff; }
+
+  .chart-box { background:var(--bg-surface); border-radius:8px; border:1px solid var(--border); padding:1.2rem; box-shadow:0 1px 4px var(--shadow); margin-bottom:1.5rem; }
+  .chart-box h2 { font-size:0.85rem; font-weight:600; color:var(--text); margin-bottom:1rem; }
+  .chart-grid { display:grid; grid-template-columns:1fr 1fr; gap:1.2rem; margin-bottom:1.5rem; }
+  @media(max-width:900px) { .chart-grid { grid-template-columns:1fr; } }
+  canvas { max-height:400px; }
+
+  .kw-selector { display:flex; flex-wrap:wrap; gap:0.35rem; margin-bottom:0.8rem; max-height:100px; overflow-y:auto; padding:0.5rem; background:var(--bg); border-radius:6px; border:1px solid var(--border); }
+  .kw-pill { padding:0.2rem 0.65rem; border-radius:12px; font-size:0.73rem; cursor:pointer; border:1px solid var(--border); background:var(--bg-surface); color:var(--text-muted); transition:all 0.15s; user-select:none; }
+  .kw-pill.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+
+  .heatmap-wrap { overflow-x:auto; }
+  table.heatmap { border-collapse:collapse; font-size:0.75rem; width:100%; }
+  table.heatmap th { background:var(--bg-header); color:#ccc; padding:0.4rem 0.6rem; text-align:left; font-weight:500; white-space:nowrap; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.04em; }
+  table.heatmap th.kw-header { max-width:110px; overflow:hidden; text-overflow:ellipsis; }
+  table.heatmap td { padding:0.3rem 0.5rem; border-bottom:1px solid var(--border); color:var(--text); white-space:nowrap; }
+  table.heatmap td.cell { text-align:center; font-weight:600; font-size:0.78rem; min-width:32px; }
+  table.heatmap tr:hover td { background:var(--bg); }
+
+  #loading { text-align:center; padding:3rem; color:var(--text-muted); font-style:italic; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div style="display:flex;flex-direction:column;gap:0.05rem">
+    <span style="font-size:0.65rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:#888">LitMind</span>
+    <h1>Analytics</h1>
+  </div>
+  <div class="page-tabs">
+    <a class="page-tab" href="literature_database.html">Review</a>
+    <a class="page-tab" href="network.html">Network</a>
+    <a class="page-tab active" href="analytics.html">Analytics</a>
+    <a class="page-tab" href="assistant.html">Assistant</a>
+  </div>
+  <button id="theme-btn">Dark mode</button>
+</div>
+
+<div class="content">
+  <div id="loading">Loading data…</div>
+  <div id="main" style="display:none">
+
+    <div class="section-tabs">
+      <button class="section-tab active" data-section="timeline">Keyword Timeline</button>
+      <button class="section-tab" data-section="kw-citations">Keyword × Citations</button>
+      <button class="section-tab" data-section="journal">Journal Mapping</button>
+      <button class="section-tab" data-section="types">Article Types</button>
+      <button class="section-tab" data-section="top-cited">Top Cited</button>
+      <button class="section-tab" data-section="authors">Author Productivity</button>
+      <button class="section-tab" data-section="citation-age">Citation Age</button>
+      <button class="section-tab" data-section="year-dist">Year Distribution</button>
+    </div>
+
+    <!-- KEYWORD TIMELINE -->
+    <div class="section active" id="section-timeline">
+      <div class="controls">
+        <label>Search:</label>
+        <input type="search" id="kw-search" placeholder="Filter keywords…" style="min-width:180px">
+        <label>Min. articles:</label>
+        <select id="kw-min-count">
+          <option value="3">≥ 3</option>
+          <option value="5" selected>≥ 5</option>
+          <option value="10">≥ 10</option>
+          <option value="20">≥ 20</option>
+        </select>
+        <label>Max lines:</label>
+        <select id="kw-max">
+          <option value="5">5</option>
+          <option value="10" selected>10</option>
+          <option value="20">20</option>
+        </select>
+        <button class="btn danger" id="clear-kw-btn">Clear selection</button>
+      </div>
+      <div class="kw-selector" id="kw-pills"></div>
+      <div class="chart-box">
+        <h2>Articles per keyword per year</h2>
+        <canvas id="timeline-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- KEYWORD × CITATIONS -->
+    <div class="section" id="section-kw-citations">
+      <div class="controls">
+        <label>Min. articles per keyword:</label>
+        <select id="kwcit-min">
+          <option value="3">≥ 3</option>
+          <option value="5" selected>≥ 5</option>
+          <option value="10">≥ 10</option>
+        </select>
+        <label>Top keywords:</label>
+        <select id="kwcit-top">
+          <option value="20" selected>20</option>
+          <option value="30">30</option>
+          <option value="50">50</option>
+        </select>
+        <label>Metric:</label>
+        <select id="kwcit-metric">
+          <option value="avg">Avg citations</option>
+          <option value="total">Total citations</option>
+          <option value="median">Median citations</option>
+        </select>
+      </div>
+      <div class="chart-box">
+        <h2>Citation impact by keyword</h2>
+        <canvas id="kwcit-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- JOURNAL MAPPING -->
+    <div class="section" id="section-journal">
+      <div class="controls">
+        <label>Min. articles per journal:</label>
+        <select id="jnl-min">
+          <option value="3">≥ 3</option>
+          <option value="5" selected>≥ 5</option>
+          <option value="10">≥ 10</option>
+        </select>
+        <label>Top keywords:</label>
+        <select id="jnl-kw-count">
+          <option value="10" selected>10</option>
+          <option value="15">15</option>
+          <option value="20">20</option>
+        </select>
+      </div>
+      <div class="chart-box">
+        <h2>Journal × Keyword — cell = number of articles</h2>
+        <div class="heatmap-wrap" id="journal-heatmap"></div>
+      </div>
+    </div>
+
+    <!-- ARTICLE TYPES -->
+    <div class="section" id="section-types">
+      <div class="chart-grid">
+        <div class="chart-box">
+          <h2>Distribution by article type</h2>
+          <canvas id="types-chart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h2>Article types per year (stacked)</h2>
+          <canvas id="types-year-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP CITED -->
+    <div class="section" id="section-top-cited">
+      <div class="controls">
+        <label>Filter by type:</label>
+        <select id="cit-type-filter"><option value="">All types</option></select>
+        <label>Min. citations:</label>
+        <select id="cit-min">
+          <option value="0" selected>All</option>
+          <option value="10">≥ 10</option>
+          <option value="50">≥ 50</option>
+          <option value="100">≥ 100</option>
+        </select>
+        <label>Show top:</label>
+        <select id="cit-top">
+          <option value="20" selected>20</option>
+          <option value="30">30</option>
+          <option value="50">50</option>
+        </select>
+      </div>
+      <div class="chart-box">
+        <h2>Top cited articles (CrossRef)</h2>
+        <canvas id="citations-chart"></canvas>
+      </div>
+    </div>
+
+    <!-- AUTHOR PRODUCTIVITY -->
+    <div class="section" id="section-authors">
+      <div class="controls">
+        <label>Min. articles:</label>
+        <select id="auth-min">
+          <option value="3">≥ 3</option>
+          <option value="5" selected>≥ 5</option>
+          <option value="10">≥ 10</option>
+        </select>
+        <label>Top authors:</label>
+        <select id="auth-top">
+          <option value="15" selected>15</option>
+          <option value="25">25</option>
+          <option value="40">40</option>
+        </select>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-box">
+          <h2>Most productive authors (articles in DB)</h2>
+          <canvas id="auth-count-chart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h2>Top authors by total citations</h2>
+          <canvas id="auth-cit-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- CITATION AGE CURVE -->
+    <div class="section" id="section-citation-age">
+      <div class="controls">
+        <label>Filter by type:</label>
+        <select id="age-type-filter"><option value="">All types</option></select>
+        <label>From year:</label>
+        <select id="age-from"></select>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-box">
+          <h2>Avg citations by publication year</h2>
+          <canvas id="age-avg-chart"></canvas>
+        </div>
+        <div class="chart-box">
+          <h2>Total citations by publication year</h2>
+          <canvas id="age-total-chart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- YEAR DISTRIBUTION -->
+    <div class="section" id="section-year-dist">
+      <div class="controls">
+        <label>Filter by type:</label>
+        <select id="yd-type-filter"><option value="">All types</option></select>
+      </div>
+      <div class="chart-box">
+        <h2>Articles per year</h2>
+        <canvas id="year-dist-chart"></canvas>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Theme ─────────────────────────────────────────────────────────────────────
+const themeBtn = document.getElementById('theme-btn');
+function setTheme(dark) {
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  themeBtn.textContent = dark ? 'Light mode' : 'Dark mode';
+  localStorage.setItem('theme', dark ? 'dark' : 'light');
+}
+themeBtn.addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-theme') !== 'dark'));
+if (localStorage.getItem('theme') === 'dark') setTheme(true);
+
+// ── Section tabs ──────────────────────────────────────────────────────────────
+document.querySelectorAll('.section-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.section-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('section-' + tab.dataset.section).classList.add('active');
+  });
+});
+
+// ── CSV parser ────────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const rows = []; let i = 0, n = text.length;
+  while (i < n) {
+    const row = [];
+    while (i < n) {
+      if (text[i] === '"') {
+        i++; let f = '';
+        while (i < n) { if (text[i] === '"') { if (text[i+1]==='"') { f+='"'; i+=2; } else { i++; break; } } else f += text[i++]; }
+        row.push(f);
+      } else {
+        let f = '';
+        while (i < n && text[i] !== ',' && text[i] !== '\n' && text[i] !== '\r') f += text[i++];
+        row.push(f.trim());
+      }
+      if (i < n && text[i] === ',') { i++; continue; } break;
+    }
+    if (i < n && text[i] === '\r') i++;
+    if (i < n && text[i] === '\n') i++;
+    if (row.length > 1 || row[0]) rows.push(row);
+  }
+  if (rows.length < 2) return [];
+  const h = rows[0];
+  return rows.slice(1).map(r => { const o = {}; h.forEach((k,j) => o[k] = (r[j]??'').trim()); return o; });
+}
+
+// ── Colors ────────────────────────────────────────────────────────────────────
+const COLORS = ['#4a90d9','#e07b39','#4caf7d','#9b59b6','#e74c3c','#1abc9c',
+                '#f39c12','#2980b9','#27ae60','#8e44ad','#c0392b','#16a085',
+                '#d35400','#2c3e50','#e91e63','#00bcd4','#ff5722','#607d8b','#795548','#ff9800'];
+function col(i, a=1) {
+  const h = COLORS[i % COLORS.length];
+  if (a === 1) return h;
+  const r = parseInt(h.slice(1,3),16), g = parseInt(h.slice(3,5),16), b = parseInt(h.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let allArticles = [];
+let selectedKws = new Set();
+const charts = {};
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+function getKeywords(a) { return a.keywords ? a.keywords.split(';').map(k=>k.trim().toLowerCase()).filter(Boolean) : []; }
+function kwFreq() { const f={}; allArticles.forEach(a=>getKeywords(a).forEach(k=>{f[k]=(f[k]||0)+1;})); return f; }
+function validYear(y) { const n=parseInt(y); return n>1970 && n<=new Date().getFullYear()+2; }
+function getYears() { return [...new Set(allArticles.map(a=>parseInt(a.year)).filter(validYear))].sort(); }
+function tickColor() { return isDark() ? '#aaa' : '#555'; }
+function gridColor() { return isDark() ? '#333' : '#eee'; }
+function legendColor() { return isDark() ? '#ccc' : '#333'; }
+function baseOptions(indexAxis='x') {
+  return {
+    responsive: true, indexAxis,
+    plugins: { legend: { labels: { color: legendColor(), font: { family: '-apple-system,sans-serif', size: 11 } } } },
+    scales: {
+      x: { ticks: { color: tickColor() }, grid: { color: gridColor() } },
+      y: { ticks: { color: tickColor() }, grid: { color: gridColor() } }
+    }
+  };
+}
+function makeChart(id, type, data, options) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id).getContext('2d'), { type, data, options });
+}
+function median(arr) {
+  if (!arr.length) return 0;
+  const s = [...arr].sort((a,b)=>a-b);
+  const m = Math.floor(s.length/2);
+  return s.length%2 ? s[m] : (s[m-1]+s[m])/2;
+}
+
+// ── Load ──────────────────────────────────────────────────────────────────────
+fetch('literature_database.csv')
+  .then(r => { if (!r.ok) throw new Error(r.statusText); return r.text(); })
+  .then(text => {
+    allArticles = parseCSV(text);
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('main').style.display = 'block';
+    initAll();
+  })
+  .catch(err => { document.getElementById('loading').textContent = '⚠ ' + err.message; });
+
+function initAll() {
+  initTimeline();
+  initKwCitations();
+  initJournal();
+  initTypes();
+  initTopCited();
+  initAuthors();
+  initCitationAge();
+  initYearDist();
+}
+
+// ── 1. KEYWORD TIMELINE ───────────────────────────────────────────────────────
+function initTimeline() {
+  buildKwPills();
+  renderTimeline();
+  ['kw-search','kw-min-count'].forEach(id => document.getElementById(id).addEventListener('input', buildKwPills));
+  document.getElementById('kw-max').addEventListener('change', renderTimeline);
+  document.getElementById('clear-kw-btn').addEventListener('click', () => {
+    selectedKws.clear();
+    document.querySelectorAll('.kw-pill').forEach(p => p.classList.remove('active'));
+    renderTimeline();
+  });
+}
+
+function buildKwPills() {
+  const freq = kwFreq(), min = parseInt(document.getElementById('kw-min-count').value);
+  const q = document.getElementById('kw-search').value.toLowerCase().trim();
+  const c = document.getElementById('kw-pills');
+  c.innerHTML = '';
+  Object.entries(freq).filter(([k,n]) => n>=min && (!q||k.includes(q))).sort((a,b)=>b[1]-a[1]).slice(0,80).forEach(([kw]) => {
+    const s = document.createElement('span');
+    s.className = 'kw-pill' + (selectedKws.has(kw)?' active':'');
+    s.textContent = kw;
+    s.addEventListener('click', () => {
+      selectedKws.has(kw) ? selectedKws.delete(kw) : selectedKws.add(kw);
+      s.classList.toggle('active', selectedKws.has(kw));
+      renderTimeline();
+    });
+    c.appendChild(s);
+  });
+}
+
+function renderTimeline() {
+  const freq = kwFreq(), max = parseInt(document.getElementById('kw-max').value);
+  const kws = selectedKws.size ? [...selectedKws].slice(0,max) : Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,max).map(([k])=>k);
+  const years = getYears();
+  const datasets = kws.map((kw,i) => ({
+    label: kw,
+    data: years.map(y => allArticles.filter(a=>parseInt(a.year)===y&&getKeywords(a).includes(kw)).length),
+    borderColor: col(i), backgroundColor: col(i,0.1), tension: 0.3, pointRadius: 3, fill: false
+  }));
+  makeChart('timeline-chart','line',{ labels:years, datasets },{ ...baseOptions(), interaction:{mode:'index',intersect:false} });
+}
+
+// ── 2. KEYWORD × CITATIONS ────────────────────────────────────────────────────
+function initKwCitations() {
+  renderKwCitations();
+  ['kwcit-min','kwcit-top','kwcit-metric'].forEach(id => document.getElementById(id).addEventListener('change', renderKwCitations));
+}
+
+function renderKwCitations() {
+  const min = parseInt(document.getElementById('kwcit-min').value);
+  const top = parseInt(document.getElementById('kwcit-top').value);
+  const metric = document.getElementById('kwcit-metric').value;
+  const freq = kwFreq();
+
+  const kwData = {};
+  allArticles.forEach(a => {
+    const c = parseInt(a.citation_count);
+    if (!c) return;
+    getKeywords(a).forEach(k => {
+      if (!kwData[k]) kwData[k] = [];
+      kwData[k].push(c);
+    });
+  });
+
+  const getValue = arr => metric === 'avg' ? arr.reduce((s,v)=>s+v,0)/arr.length : metric === 'total' ? arr.reduce((s,v)=>s+v,0) : median(arr);
+  const label = metric === 'avg' ? 'Avg citations' : metric === 'total' ? 'Total citations' : 'Median citations';
+
+  const entries = Object.entries(kwData)
+    .filter(([k,arr]) => (freq[k]||0) >= min && arr.length >= min)
+    .map(([k,arr]) => ({ k, v: getValue(arr) }))
+    .sort((a,b) => b.v - a.v)
+    .slice(0, top);
+
+  makeChart('kwcit-chart','bar',
+    { labels: entries.map(e=>e.k), datasets:[{ label, data: entries.map(e=>Math.round(e.v*10)/10), backgroundColor: entries.map((_,i)=>col(i,0.75)) }] },
+    { ...baseOptions('y'), plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:tickColor()},grid:{color:gridColor()}}, y:{ticks:{color:tickColor(),font:{size:10}},grid:{display:false}} } }
+  );
+}
+
+// ── 3. JOURNAL MAPPING ────────────────────────────────────────────────────────
+function initJournal() {
+  renderJournal();
+  ['jnl-min','jnl-kw-count'].forEach(id => document.getElementById(id).addEventListener('change', renderJournal));
+}
+
+function renderJournal() {
+  const minArt = parseInt(document.getElementById('jnl-min').value);
+  const kwCount = parseInt(document.getElementById('jnl-kw-count').value);
+  const jnlCount = {};
+  allArticles.forEach(a => { if (a.journal) jnlCount[a.journal] = (jnlCount[a.journal]||0)+1; });
+  const topJournals = Object.entries(jnlCount).filter(([,n])=>n>=minArt).sort((a,b)=>b[1]-a[1]).map(([j])=>j);
+  const freq = kwFreq();
+  const topKws = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,kwCount).map(([k])=>k);
+  const matrix = {};
+  topJournals.forEach(j => { matrix[j] = {}; topKws.forEach(k => matrix[j][k]=0); });
+  allArticles.forEach(a => { if (!topJournals.includes(a.journal)) return; getKeywords(a).forEach(k => { if (matrix[a.journal]&&k in matrix[a.journal]) matrix[a.journal][k]++; }); });
+  let maxVal = 1;
+  topJournals.forEach(j => topKws.forEach(k => { if (matrix[j][k]>maxVal) maxVal=matrix[j][k]; }));
+  let html = '<table class="heatmap"><thead><tr><th>Journal</th><th>N</th>';
+  topKws.forEach(k => html += `<th class="kw-header" title="${k}">${k}</th>`);
+  html += '</tr></thead><tbody>';
+  topJournals.slice(0,40).forEach(j => {
+    html += `<tr><td>${j}</td><td style="text-align:center;color:var(--text-muted)">${jnlCount[j]}</td>`;
+    topKws.forEach(k => {
+      const v = matrix[j][k];
+      const bg = v > 0 ? `rgba(74,144,217,${(v/maxVal)*0.75})` : 'transparent';
+      html += `<td class="cell" style="background:${bg}">${v||''}</td>`;
+    });
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  document.getElementById('journal-heatmap').innerHTML = html;
+}
+
+// ── 4. ARTICLE TYPES ─────────────────────────────────────────────────────────
+function initTypes() {
+  const typeCounts = {};
+  allArticles.forEach(a => { const t=a.article_type||'Unknown'; typeCounts[t]=(typeCounts[t]||0)+1; });
+  const labels = Object.keys(typeCounts).sort((a,b)=>typeCounts[b]-typeCounts[a]);
+  makeChart('types-chart','doughnut',
+    { labels, datasets:[{ data:labels.map(l=>typeCounts[l]), backgroundColor:labels.map((_,i)=>col(i,0.8)) }] },
+    { responsive:true, plugins:{ legend:{ position:'right', labels:{ color:legendColor(), font:{size:10} } } } }
+  );
+  const years = getYears();
+  const topTypes = labels.slice(0,8);
+  makeChart('types-year-chart','bar',
+    { labels:years, datasets:topTypes.map((t,i)=>({ label:t, data:years.map(y=>allArticles.filter(a=>parseInt(a.year)===y&&a.article_type===t).length), backgroundColor:col(i,0.75), stack:'stack' })) },
+    { ...baseOptions(), scales:{ x:{stacked:true,ticks:{color:tickColor()},grid:{color:gridColor()}}, y:{stacked:true,ticks:{color:tickColor()},grid:{color:gridColor()}} } }
+  );
+  // Populate type filters in other sections
+  ['cit-type-filter','age-type-filter','yd-type-filter'].forEach(id => {
+    const sel = document.getElementById(id);
+    labels.forEach(t => { const o=document.createElement('option'); o.value=o.textContent=t; sel.appendChild(o); });
+  });
+}
+
+// ── 5. TOP CITED ──────────────────────────────────────────────────────────────
+function initTopCited() {
+  renderTopCited();
+  ['cit-type-filter','cit-min','cit-top'].forEach(id => document.getElementById(id).addEventListener('change', renderTopCited));
+}
+
+function renderTopCited() {
+  const typeFilter = document.getElementById('cit-type-filter').value;
+  const minCit = parseInt(document.getElementById('cit-min').value)||0;
+  const topN = parseInt(document.getElementById('cit-top').value);
+  const articles = allArticles
+    .filter(a => a.citation_count && parseInt(a.citation_count)>=minCit)
+    .filter(a => !typeFilter || a.article_type===typeFilter)
+    .sort((a,b) => parseInt(b.citation_count)-parseInt(a.citation_count))
+    .slice(0, topN);
+  makeChart('citations-chart','bar',
+    { labels: articles.map(a => (a.authors?.split(';')[0]?.split(',')[0]?.trim()||'')+` (${a.year})`),
+      datasets:[{ label:'Citations', data:articles.map(a=>parseInt(a.citation_count)), backgroundColor:articles.map((_,i)=>col(i,0.75)) }] },
+    { ...baseOptions('y'), plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:tickColor()},grid:{color:gridColor()}}, y:{ticks:{color:tickColor(),font:{size:10}},grid:{display:false}} } }
+  );
+}
+
+// ── 6. AUTHOR PRODUCTIVITY ────────────────────────────────────────────────────
+function initAuthors() {
+  renderAuthors();
+  ['auth-min','auth-top'].forEach(id => document.getElementById(id).addEventListener('change', renderAuthors));
+}
+
+function renderAuthors() {
+  const min = parseInt(document.getElementById('auth-min').value);
+  const top = parseInt(document.getElementById('auth-top').value);
+  const authCount = {}, authCit = {};
+  allArticles.forEach(a => {
+    const cit = parseInt(a.citation_count)||0;
+    if (!a.authors) return;
+    a.authors.split(';').map(x=>x.trim()).filter(Boolean).forEach(au => {
+      authCount[au] = (authCount[au]||0)+1;
+      authCit[au] = (authCit[au]||0)+cit;
+    });
+  });
+  const topByCount = Object.entries(authCount).filter(([,n])=>n>=min).sort((a,b)=>b[1]-a[1]).slice(0,top);
+  const topByCit   = Object.entries(authCit).filter(([au])=>(authCount[au]||0)>=min).sort((a,b)=>b[1]-a[1]).slice(0,top);
+
+  makeChart('auth-count-chart','bar',
+    { labels:topByCount.map(([a])=>a), datasets:[{ label:'Articles', data:topByCount.map(([,n])=>n), backgroundColor:topByCount.map((_,i)=>col(i,0.75)) }] },
+    { ...baseOptions('y'), plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:tickColor()},grid:{color:gridColor()}}, y:{ticks:{color:tickColor(),font:{size:10}},grid:{display:false}} } }
+  );
+  makeChart('auth-cit-chart','bar',
+    { labels:topByCit.map(([a])=>a), datasets:[{ label:'Total citations', data:topByCit.map(([,n])=>n), backgroundColor:topByCit.map((_,i)=>col(i,0.75)) }] },
+    { ...baseOptions('y'), plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:tickColor()},grid:{color:gridColor()}}, y:{ticks:{color:tickColor(),font:{size:10}},grid:{display:false}} } }
+  );
+}
+
+// ── 7. CITATION AGE CURVE ─────────────────────────────────────────────────────
+function initCitationAge() {
+  const years = getYears();
+  const fromSel = document.getElementById('age-from');
+  years.forEach(y => { const o=document.createElement('option'); o.value=o.textContent=y; if(y===1990)o.selected=true; fromSel.appendChild(o); });
+  renderCitationAge();
+  ['age-type-filter','age-from'].forEach(id => document.getElementById(id).addEventListener('change', renderCitationAge));
+}
+
+function renderCitationAge() {
+  const typeFilter = document.getElementById('age-type-filter').value;
+  const fromYear = parseInt(document.getElementById('age-from').value)||0;
+  const years = getYears().filter(y => y >= fromYear);
+  const avgData = [], totalData = [];
+  years.forEach(y => {
+    const arts = allArticles.filter(a => parseInt(a.year)===y && a.citation_count && (!typeFilter||a.article_type===typeFilter));
+    const cits = arts.map(a=>parseInt(a.citation_count)).filter(Boolean);
+    avgData.push(cits.length ? Math.round(cits.reduce((s,v)=>s+v,0)/cits.length) : null);
+    totalData.push(cits.reduce((s,v)=>s+v,0)||null);
+  });
+  makeChart('age-avg-chart','bar',
+    { labels:years, datasets:[{ label:'Avg citations', data:avgData, backgroundColor:col(0,0.7) }] },
+    { ...baseOptions(), plugins:{legend:{display:false}} }
+  );
+  makeChart('age-total-chart','bar',
+    { labels:years, datasets:[{ label:'Total citations', data:totalData, backgroundColor:col(1,0.7) }] },
+    { ...baseOptions(), plugins:{legend:{display:false}} }
+  );
+}
+
+// ── 8. YEAR DISTRIBUTION ──────────────────────────────────────────────────────
+function initYearDist() {
+  renderYearDist();
+  document.getElementById('yd-type-filter').addEventListener('change', renderYearDist);
+}
+
+function renderYearDist() {
+  const typeFilter = document.getElementById('yd-type-filter').value;
+  const years = getYears();
+  const data = years.map(y => allArticles.filter(a=>parseInt(a.year)===y&&(!typeFilter||a.article_type===typeFilter)).length);
+  makeChart('year-dist-chart','bar',
+    { labels:years, datasets:[{ label:'Articles', data, backgroundColor:years.map((_,i)=>col(0,0.6+0.3*(i/years.length))) }] },
+    { ...baseOptions(), plugins:{legend:{display:false}} }
+  );
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LitMind – Literature Network</title>
+<script src="vendor/vis-network.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:         #f5f5f5;
+    --bg-surface: #ffffff;
+    --bg-panel:   #f0f0f0;
+    --bg-header:  #2a2a2a;
+    --text:       #1a1a1a;
+    --text-muted: #666;
+    --text-light: #999;
+    --border:     #ddd;
+    --btn-border: #bbb;
+    --btn-hover:  #e8e8e8;
+    --input-bg:   #fff;
+    --shadow:     rgba(0,0,0,0.08);
+    --accent:     #4a7fa5;
+  }
+
+  [data-theme="dark"] {
+    --bg:         #1a1a1a;
+    --bg-surface: #242424;
+    --bg-panel:   #2a2a2a;
+    --bg-header:  #111;
+    --text:       #e8e8e8;
+    --text-muted: #aaa;
+    --text-light: #555;
+    --border:     #3a3a3a;
+    --btn-border: #555;
+    --btn-hover:  #333;
+    --input-bg:   #2a2a2a;
+    --shadow:     rgba(0,0,0,0.3);
+    --accent:     #6aaddb;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── Top bar ── */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.2rem;
+    height: 52px;
+    background: var(--bg-header);
+    color: #e8e8e8;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .top-bar h1 {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #e8e8e8;
+    margin-right: auto;
+  }
+
+  .page-tabs {
+    display: flex;
+    gap: 0.25rem;
+    background: rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 0.2rem;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .page-tab {
+    padding: 0.25rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-family: inherit;
+    color: #aaa;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+    cursor: pointer;
+  }
+  .page-tab:hover { color: #fff; }
+  .page-tab.active { background: #3a3a3a; color: #fff; }
+
+  #theme-btn {
+    background: none;
+    border: 1px solid #555;
+    border-radius: 20px;
+    padding: 0.2rem 0.7rem;
+    font-family: inherit;
+    font-size: 0.75rem;
+    color: #aaa;
+    cursor: pointer;
+  }
+  #theme-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+  /* ── Layout ── */
+  .main {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  /* ── Left sidebar ── */
+  .sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-section {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .sidebar-section h2 {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    margin-bottom: 0.6rem;
+  }
+
+  /* Mode tabs */
+  .mode-tabs {
+    display: flex;
+    gap: 0.3rem;
+  }
+  .mode-tab {
+    flex: 1;
+    padding: 0.35rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    background: var(--bg);
+    font-family: inherit;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .mode-tab.active {
+    background: var(--bg-header);
+    color: #e8e8e8;
+    border-color: var(--bg-header);
+  }
+
+  /* Slider */
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.4rem;
+  }
+  .slider-row label { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--accent); }
+  .slider-val {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--accent);
+    min-width: 1rem;
+    text-align: center;
+  }
+
+  /* Search */
+  .sidebar-search {
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    background: var(--input-bg);
+    color: var(--text);
+    outline: none;
+    margin-bottom: 0.4rem;
+  }
+
+  /* Keyword list */
+  .kw-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.4rem 0;
+  }
+  .kw-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.3rem 1rem;
+    cursor: pointer;
+    font-size: 0.82rem;
+    transition: background 0.1s;
+  }
+  .kw-item:hover { background: var(--bg-panel); }
+  .kw-item.selected { background: var(--accent); color: #fff; }
+  .kw-item.selected .kw-count { color: rgba(255,255,255,0.7); }
+  .kw-count {
+    font-size: 0.72rem;
+    color: var(--text-light);
+    background: var(--bg-panel);
+    padding: 0.1rem 0.4rem;
+    border-radius: 10px;
+  }
+  .kw-item.selected .kw-count { background: rgba(255,255,255,0.2); }
+
+  /* ── Network canvas ── */
+  #network-wrap {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #network-canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  #network-stats {
+    position: absolute;
+    top: 0.8rem;
+    left: 0.8rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.4rem 0.8rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    pointer-events: none;
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+
+  /* ── Right panel (article detail) ── */
+  .detail-panel {
+    width: 320px;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: width 0.2s;
+  }
+  .detail-panel.hidden { width: 0; border: none; }
+
+  .detail-header {
+    padding: 0.8rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .detail-header h2 { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-muted); }
+
+  #close-panel {
+    background: none;
+    border: none;
+    font-size: 1rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 0 0.2rem;
+  }
+
+  .detail-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+  }
+
+  .detail-title {
+    font-style: italic;
+    font-size: 0.9rem;
+    font-weight: 500;
+    margin-bottom: 0.4rem;
+    line-height: 1.4;
+  }
+
+  .detail-meta {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .detail-abstract {
+    font-size: 0.82rem;
+    color: var(--text);
+    line-height: 1.65;
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .detail-kw {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    line-height: 1.8;
+  }
+  .kw-tag {
+    display: inline-block;
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.1rem 0.4rem;
+    margin: 0.1rem;
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .kw-tag:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* Article list in panel */
+  .article-list { margin-top: 0.6rem; }
+  .article-item {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+  }
+  .article-item:hover { background: var(--bg-panel); margin: 0 -1rem; padding: 0.5rem 1rem; }
+  .article-item-title { font-size: 0.82rem; font-style: italic; margin-bottom: 0.2rem; }
+  .article-item-meta  { font-size: 0.72rem; color: var(--text-muted); }
+
+  .panel-section-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-light);
+    margin: 0.8rem 0 0.3rem;
+  }
+
+  /* Loading */
+  #loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div style="display:flex;flex-direction:column;gap:0.1rem">
+    <span style="font-size:0.65rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:#888">LitMind</span>
+    <h1>Literature Network</h1>
+  </div>
+  <div class="page-tabs">
+    <a class="page-tab" href="literature_database.html">Review</a>
+    <a class="page-tab active" href="network.html">Network</a>
+    <a class="page-tab" href="analytics.html">Analytics</a>
+    <a class="page-tab" href="assistant.html">Assistant</a>
+  </div>
+  <button id="theme-btn">Dark mode</button>
+</div>
+
+<div class="main">
+
+  <!-- Left sidebar -->
+  <div class="sidebar">
+
+    <div class="sidebar-section">
+      <h2>Network type</h2>
+      <div class="mode-tabs">
+        <button class="mode-tab active" data-mode="keyword">Keywords</button>
+        <button class="mode-tab" data-mode="coauthor">Co-authors</button>
+        <button class="mode-tab" data-mode="citation">Citations</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section" id="threshold-section">
+      <h2>Min. shared keywords</h2>
+      <div class="slider-row">
+        <label>Threshold</label>
+        <input type="range" id="threshold" min="1" max="5" value="2">
+        <span class="slider-val" id="threshold-val">2</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section" id="coauthor-threshold-section" style="display:none">
+      <h2>Min. papers together</h2>
+      <div class="slider-row">
+        <label>Threshold</label>
+        <input type="range" id="coauthor-threshold" min="1" max="10" value="2">
+        <span class="slider-val" id="coauthor-threshold-val">2</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section" id="kw-filter-section">
+      <h2>Select keywords</h2>
+      <input type="search" class="sidebar-search" id="kw-search" placeholder="Search keywords…">
+      <div style="display:flex;gap:0.4rem;margin-bottom:0.4rem">
+        <button class="mode-tab active" id="logic-and" style="flex:1;font-size:0.7rem">AND</button>
+        <button class="mode-tab" id="logic-or" style="flex:1;font-size:0.7rem">OR</button>
+        <button class="mode-tab" id="clear-kw" style="flex:1;font-size:0.7rem;color:#c06060">Clear</button>
+      </div>
+      <div id="selected-kws" style="margin-bottom:0.3rem;min-height:1.5rem;font-size:0.72rem;color:var(--text-muted)"></div>
+    </div>
+
+    <div class="kw-list" id="kw-list"></div>
+
+    <!-- Co-author search (shown only in coauthor mode) -->
+    <div class="sidebar-section" id="coauthor-filter-section" style="display:none">
+      <h2>Select authors</h2>
+      <input type="search" class="sidebar-search" id="author-search" placeholder="Search author…">
+      <div style="display:flex;gap:0.4rem;margin-bottom:0.4rem">
+        <button class="mode-tab active" id="author-logic-and" style="flex:1;font-size:0.7rem">AND</button>
+        <button class="mode-tab" id="author-logic-or" style="flex:1;font-size:0.7rem">OR</button>
+        <button class="mode-tab" id="clear-authors" style="flex:1;font-size:0.7rem;color:#c06060">Clear</button>
+      </div>
+      <div id="selected-authors" style="margin-bottom:0.3rem;min-height:1.5rem;font-size:0.72rem;color:var(--text-muted)"></div>
+    </div>
+    <div class="kw-list" id="author-list" style="display:none"></div>
+
+    <!-- Citation network controls -->
+    <div class="sidebar-section" id="citation-section" style="display:none">
+      <h2>Min. citations within DB</h2>
+      <div class="slider-row">
+        <label>Threshold</label>
+        <input type="range" id="citation-threshold" min="1" max="10" value="1">
+        <span class="slider-val" id="citation-threshold-val">1</span>
+      </div>
+    </div>
+    <div class="sidebar-section" id="citation-search-section" style="display:none">
+      <h2>Select articles</h2>
+      <input type="search" class="sidebar-search" id="citation-search" placeholder="Search title or author…">
+      <div style="display:flex;gap:0.4rem;margin-bottom:0.4rem">
+        <button class="mode-tab" id="clear-citations" style="flex:1;font-size:0.7rem;color:#c06060">Reset view</button>
+      </div>
+      <div id="selected-citations" style="margin-bottom:0.3rem;min-height:1.5rem;font-size:0.72rem;color:var(--text-muted)">Click an article to explore</div>
+      <div style="display:flex;gap:0.4rem;margin-top:0.5rem">
+        <button id="show-cites-btn" class="mode-tab active" style="flex:1;font-size:0.72rem">→ Cites</button>
+        <button id="show-citedby-btn" class="mode-tab active" style="flex:1;font-size:0.72rem">← Cited by</button>
+      </div>
+    </div>
+    <div class="kw-list" id="citation-list" style="display:none"></div>
+
+  </div>
+
+  <!-- Network -->
+  <div id="network-wrap">
+    <div id="loading">Loading network…</div>
+    <div id="network-canvas"></div>
+    <div id="network-stats"></div>
+  </div>
+
+  <!-- Right detail panel -->
+  <div class="detail-panel hidden" id="detail-panel">
+    <div class="detail-header">
+      <h2 id="panel-title">Details</h2>
+      <button id="close-panel">✕</button>
+    </div>
+    <div class="detail-content" id="detail-content"></div>
+  </div>
+
+</div>
+
+<script>
+// ── Theme ─────────────────────────────────────────────────────────────────────
+const themeBtn = document.getElementById("theme-btn");
+const html = document.documentElement;
+function setTheme(dark) {
+  html.setAttribute("data-theme", dark ? "dark" : "light");
+  themeBtn.textContent = dark ? "Light mode" : "Dark mode";
+  localStorage.setItem("theme", dark ? "dark" : "light");
+}
+themeBtn.addEventListener("click", () => setTheme(html.getAttribute("data-theme") !== "dark"));
+if (localStorage.getItem("theme") === "dark") setTheme(true);
+
+// ── CSV parser ────────────────────────────────────────────────────────────────
+function parseCSV(text) {
+  const rows = [];
+  let i = 0, n = text.length;
+  while (i < n) {
+    const row = [];
+    while (i < n) {
+      if (text[i] === '"') {
+        i++; let field = "";
+        while (i < n) {
+          if (text[i] === '"') { if (text[i+1] === '"') { field += '"'; i += 2; } else { i++; break; } }
+          else field += text[i++];
+        }
+        row.push(field);
+      } else {
+        let field = "";
+        while (i < n && text[i] !== "," && text[i] !== "\n" && text[i] !== "\r") field += text[i++];
+        row.push(field.trim());
+      }
+      if (i < n && text[i] === ",") { i++; continue; }
+      break;
+    }
+    if (i < n && text[i] === "\r") i++;
+    if (i < n && text[i] === "\n") i++;
+    if (row.length > 1 || (row.length === 1 && row[0] !== "")) rows.push(row);
+  }
+  if (rows.length < 2) return [];
+  const headers = rows[0];
+  return rows.slice(1).map(r => {
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h] = (r[idx] ?? "").trim(); });
+    return obj;
+  });
+}
+
+function esc(s) {
+  return (s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let allArticles = [];
+let network = null;
+let currentMode = "keyword";
+let selectedKws = new Set();
+let kwLogic = "and";
+let selectedAuthors = new Set();
+let authorLogic = "and";
+let selectedCitations = new Set(); // filenames (kept for coauthor compat)
+
+// ── Load CSV ──────────────────────────────────────────────────────────────────
+fetch("literature_database.csv")
+  .then(r => { if (!r.ok) throw new Error(r.statusText); return r.text(); })
+  .then(text => {
+    allArticles = parseCSV(text);
+    buildKwList();
+    buildNetwork();
+    document.getElementById("loading").style.display = "none";
+  })
+  .catch(err => {
+    document.getElementById("loading").textContent = "⚠ Could not load CSV: " + err.message;
+  });
+
+// ── Keyword helpers ───────────────────────────────────────────────────────────
+function getKeywords(article) {
+  return article.keywords
+    ? article.keywords.split(";").map(k => k.trim().toLowerCase()).filter(Boolean)
+    : [];
+}
+
+function allKeywords() {
+  const freq = {};
+  allArticles.forEach(a => getKeywords(a).forEach(k => { freq[k] = (freq[k]||0) + 1; }));
+  return freq;
+}
+
+// ── Keyword list (sidebar) ────────────────────────────────────────────────────
+function updateSelectedKwsDisplay() {
+  const el = document.getElementById("selected-kws");
+  if (selectedKws.size === 0) {
+    el.textContent = "No keywords selected";
+    return;
+  }
+  el.innerHTML = [...selectedKws].map(k =>
+    `<span class="kw-tag" style="font-size:0.7rem" onclick="toggleKw('${esc(k)}')">${esc(k)} ✕</span>`
+  ).join("");
+  // Show matching articles count
+  const matches = getArticlesByKws();
+  el.innerHTML += `<div style="margin-top:0.3rem;color:var(--accent);font-weight:600">${matches.length} article${matches.length!==1?"s":""}</div>`;
+}
+
+function getArticlesByKws() {
+  if (selectedKws.size === 0) return [];
+  return allArticles.filter(a => {
+    const kws = new Set(getKeywords(a));
+    if (kwLogic === "and") return [...selectedKws].every(k => kws.has(k));
+    else return [...selectedKws].some(k => kws.has(k));
+  });
+}
+
+function toggleKw(kw) {
+  if (selectedKws.has(kw)) selectedKws.delete(kw);
+  else selectedKws.add(kw);
+  updateSelectedKwsDisplay();
+  buildKwList(document.getElementById("kw-search").value);
+  if (selectedKws.size > 0) showMultiKwPanel();
+  highlightKeywords([...selectedKws]);
+}
+
+function buildKwList(filter = "") {
+  const freq = allKeywords();
+  const list = document.getElementById("kw-list");
+  list.innerHTML = "";
+  Object.entries(freq)
+    .filter(([k]) => !filter || k.includes(filter.toLowerCase()))
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([kw, count]) => {
+      const div = document.createElement("div");
+      div.className = "kw-item" + (selectedKws.has(kw) ? " selected" : "");
+      div.innerHTML = `<span>${esc(kw)}</span><span class="kw-count">${count}</span>`;
+      div.addEventListener("click", () => toggleKw(kw));
+      list.appendChild(div);
+    });
+}
+
+document.getElementById("kw-search").addEventListener("input", e => buildKwList(e.target.value));
+
+// ── Author list (sidebar) ─────────────────────────────────────────────────────
+function allAuthors() {
+  const freq = {};
+  allArticles.forEach(a => {
+    if (!a.authors) return;
+    a.authors.split(";").map(x => x.trim()).filter(Boolean).forEach(au => {
+      freq[au] = (freq[au] || 0) + 1;
+    });
+  });
+  return freq;
+}
+
+function getArticlesByAuthors() {
+  if (selectedAuthors.size === 0) return [];
+  return allArticles.filter(a => {
+    const aus = new Set(a.authors ? a.authors.split(";").map(x => x.trim()) : []);
+    if (authorLogic === "and") return [...selectedAuthors].every(au => aus.has(au));
+    else return [...selectedAuthors].some(au => aus.has(au));
+  });
+}
+
+function updateSelectedAuthorsDisplay() {
+  const el = document.getElementById("selected-authors");
+  if (selectedAuthors.size === 0) { el.textContent = "No authors selected"; return; }
+  el.innerHTML = [...selectedAuthors].map(au =>
+    `<span class="kw-tag" style="font-size:0.7rem" onclick="toggleAuthor('${esc(au)}')">${esc(au)} ✕</span>`
+  ).join("");
+  const matches = getArticlesByAuthors();
+  el.innerHTML += `<div style="margin-top:0.3rem;color:var(--accent);font-weight:600">${matches.length} article${matches.length!==1?"s":""}</div>`;
+}
+
+function toggleAuthor(author) {
+  if (selectedAuthors.has(author)) selectedAuthors.delete(author);
+  else selectedAuthors.add(author);
+  updateSelectedAuthorsDisplay();
+  buildAuthorList(document.getElementById("author-search").value);
+  if (selectedAuthors.size > 0) showMultiAuthorPanel();
+  // highlight in network
+  if (network) {
+    const nodeIds = network.body.data.nodes.getIds().filter(id => {
+      const n = network.body.data.nodes.get(id);
+      return selectedAuthors.has(n._author);
+    });
+    if (nodeIds.length) network.selectNodes(nodeIds);
+    else network.unselectAll();
+  }
+}
+
+function buildAuthorList(filter = "") {
+  const freq = allAuthors();
+  const list = document.getElementById("author-list");
+  list.innerHTML = "";
+  Object.entries(freq)
+    .filter(([a]) => !filter || a.toLowerCase().includes(filter.toLowerCase()))
+    .sort((a, b) => b[1] - a[1])
+    .forEach(([author, count]) => {
+      const div = document.createElement("div");
+      div.className = "kw-item" + (selectedAuthors.has(author) ? " selected" : "");
+      div.innerHTML = `<span>${esc(author)}</span><span class="kw-count">${count}</span>`;
+      div.addEventListener("click", () => toggleAuthor(author));
+      list.appendChild(div);
+    });
+}
+
+document.getElementById("author-search").addEventListener("input", e => buildAuthorList(e.target.value));
+
+document.getElementById("author-logic-and").addEventListener("click", () => {
+  authorLogic = "and";
+  document.getElementById("author-logic-and").classList.add("active");
+  document.getElementById("author-logic-or").classList.remove("active");
+  updateSelectedAuthorsDisplay();
+  if (selectedAuthors.size > 0) showMultiAuthorPanel();
+});
+document.getElementById("author-logic-or").addEventListener("click", () => {
+  authorLogic = "or";
+  document.getElementById("author-logic-or").classList.add("active");
+  document.getElementById("author-logic-and").classList.remove("active");
+  updateSelectedAuthorsDisplay();
+  if (selectedAuthors.size > 0) showMultiAuthorPanel();
+});
+document.getElementById("clear-authors").addEventListener("click", () => {
+  selectedAuthors.clear();
+  updateSelectedAuthorsDisplay();
+  buildAuthorList();
+  network?.unselectAll();
+  document.getElementById("detail-panel").classList.add("hidden");
+});
+
+document.getElementById("logic-and").addEventListener("click", () => {
+  kwLogic = "and";
+  document.getElementById("logic-and").classList.add("active");
+  document.getElementById("logic-or").classList.remove("active");
+  updateSelectedKwsDisplay();
+  if (selectedKws.size > 0) showMultiKwPanel();
+});
+document.getElementById("logic-or").addEventListener("click", () => {
+  kwLogic = "or";
+  document.getElementById("logic-or").classList.add("active");
+  document.getElementById("logic-and").classList.remove("active");
+  updateSelectedKwsDisplay();
+  if (selectedKws.size > 0) showMultiKwPanel();
+});
+document.getElementById("clear-kw").addEventListener("click", () => {
+  selectedKws.clear();
+  updateSelectedKwsDisplay();
+  buildKwList();
+  network?.unselectAll();
+  document.getElementById("detail-panel").classList.add("hidden");
+});
+
+// ── Build keyword network ─────────────────────────────────────────────────────
+function buildKeywordNetwork(threshold) {
+  const freq = allKeywords();
+  const nodes = [], edges = [];
+  const nodeMap = {};
+
+  // Create nodes for keywords
+  Object.entries(freq).forEach(([kw, count]) => {
+    nodeMap[kw] = nodes.length;
+    nodes.push({
+      id: nodes.length,
+      label: kw,
+      title: `<b>${kw}</b><br>${count} article${count>1?"s":""}`,
+      value: count,
+      group: "keyword",
+      _kw: kw,
+      _count: count,
+    });
+  });
+
+  // Create edges between keywords sharing articles
+  const pairs = {};
+  allArticles.forEach(a => {
+    const kws = getKeywords(a);
+    for (let i = 0; i < kws.length; i++) {
+      for (let j = i+1; j < kws.length; j++) {
+        const key = [kws[i], kws[j]].sort().join("|||");
+        if (!pairs[key]) pairs[key] = { kw1: kws[i], kw2: kws[j], count: 0, articles: [] };
+        pairs[key].count++;
+        pairs[key].articles.push(a);
+      }
+    }
+  });
+
+  Object.values(pairs).forEach(p => {
+    if (p.count >= threshold) {
+      edges.push({
+        from: nodeMap[p.kw1],
+        to: nodeMap[p.kw2],
+        value: p.count,
+        title: `${p.count} shared article${p.count>1?"s":""}`,
+        _articles: p.articles,
+      });
+    }
+  });
+
+  return { nodes, edges };
+}
+
+// ── Citation state ────────────────────────────────────────────────────────────
+let exploredArticles = new Set(); // filenames currently explored
+let lastClicked = null;           // last clicked filename (for double-click detection)
+let lastClickTime = 0;
+let showCites   = true;
+let showCitedBy = true;
+// Map: filename → nodeId (built when citation network renders)
+let citFileToId = {};
+let citIdToFile = {};
+
+// ── Build citation network ────────────────────────────────────────────────────
+function buildCitationNetwork(threshold) {
+  const doiMap = {};
+  allArticles.forEach(a => { if (a.doi) doiMap[a.doi.toLowerCase().trim()] = a; });
+
+  // Count in-DB citations per article
+  const inDegree = {};
+  allArticles.forEach(a => {
+    if (!a.references) return;
+    a.references.split(';').forEach(ref => {
+      const target = doiMap[ref.trim().toLowerCase()];
+      if (target && target.filename !== a.filename)
+        inDegree[target.filename] = (inDegree[target.filename] || 0) + 1;
+    });
+  });
+
+  // Eligible = cited >= threshold OR cites an eligible article
+  const eligible = new Set(Object.keys(inDegree).filter(f => inDegree[f] >= threshold));
+  allArticles.forEach(a => {
+    if (!a.references) return;
+    a.references.split(';').forEach(ref => {
+      const target = doiMap[ref.trim().toLowerCase()];
+      if (target && eligible.has(target.filename)) eligible.add(a.filename);
+    });
+  });
+
+  const nodes = [], edges = [];
+  const nodeMap = {}; // filename → index
+
+  eligible.forEach(filename => {
+    const a = allArticles.find(x => x.filename === filename);
+    if (!a) return;
+    const idx = nodes.length;
+    nodeMap[filename] = idx;
+    const label = (a.authors?.split(';')[0]?.split(',')[0]?.trim() || '') + (a.year ? ` (${a.year})` : '');
+    nodes.push({
+      id: idx, label,
+      title: `<b>${a.title}</b><br>${a.authors?.split(';').slice(0,3).join('; ')}<br>Cited ${inDegree[filename]||0}× within DB`,
+      value: Math.max(1, inDegree[filename] || 0),
+      group: 'article',
+      _filename: filename,
+      _article: a,
+    });
+  });
+
+  // Edges: from = citer, to = cited, arrow at "to"
+  allArticles.forEach(a => {
+    if (!a.references || !eligible.has(a.filename)) return;
+    a.references.split(';').forEach(ref => {
+      const target = doiMap[ref.trim().toLowerCase()];
+      if (target && eligible.has(target.filename) && target.filename !== a.filename) {
+        edges.push({ from: nodeMap[a.filename], to: nodeMap[target.filename], arrows: 'to' });
+      }
+    });
+  });
+
+  // Store maps for highlight function
+  citFileToId = nodeMap;
+  citIdToFile = {};
+  Object.entries(nodeMap).forEach(([file, id]) => { citIdToFile[id] = file; });
+
+  return { nodes, edges };
+}
+
+// ── Citation list (sidebar) ───────────────────────────────────────────────────
+function buildCitationInDegree() {
+  const doiMap = {};
+  allArticles.forEach(a => { if (a.doi) doiMap[a.doi.toLowerCase().trim()] = a; });
+  const deg = {};
+  allArticles.forEach(a => {
+    if (!a.references) return;
+    a.references.split(';').forEach(ref => {
+      const target = doiMap[ref.trim().toLowerCase()];
+      if (target && target.filename !== a.filename)
+        deg[target.filename] = (deg[target.filename] || 0) + 1;
+    });
+  });
+  return deg;
+}
+
+function buildCitationList(filter = '') {
+  const deg = buildCitationInDegree();
+  const list = document.getElementById('citation-list');
+  list.innerHTML = '';
+  allArticles
+    .filter(a => deg[a.filename] > 0)
+    .filter(a => !filter || a.title?.toLowerCase().includes(filter.toLowerCase()) ||
+                            a.authors?.toLowerCase().includes(filter.toLowerCase()))
+    .sort((a, b) => (deg[b.filename]||0) - (deg[a.filename]||0))
+    .slice(0, 100)
+    .forEach(a => {
+      const div = document.createElement('div');
+      div.className = 'kw-item' + (exploredArticles.has(a.filename) ? ' selected' : '');
+      const label = (a.authors?.split(';')[0]?.split(',')[0]?.trim() || '') + (a.year ? ` (${a.year})` : '');
+      div.innerHTML = `<span style="font-size:0.78rem">${esc(label)}</span><span class="kw-count">${deg[a.filename]}</span>`;
+      div.title = a.title;
+      let listClickTime = 0;
+      div.addEventListener('click', () => {
+        const now = Date.now();
+        if (now - listClickTime < 400) {
+          // Double click on list item → remove
+          exploredArticles.delete(a.filename);
+          updateExploredDisplay();
+          buildCitationList(document.getElementById('citation-search').value);
+          applyCitationColors();
+        } else {
+          citationToggle(a.filename, a);
+        }
+        listClickTime = now;
+      });
+      list.appendChild(div);
+    });
+}
+
+function updateExploredDisplay() {
+  const el = document.getElementById('selected-citations');
+  if (exploredArticles.size === 0) { el.textContent = 'Click an article to explore'; return; }
+  el.innerHTML = [...exploredArticles].map(fn => {
+    const x = allArticles.find(a => a.filename === fn);
+    const label = (x?.authors?.split(';')[0]?.split(',')[0]?.trim() || '') + (x?.year ? ` (${x.year})` : '');
+    return `<span class="kw-tag" style="font-size:0.7rem">${esc(label)}</span>`;
+  }).join(' ');
+}
+
+function citationToggle(filename, article) {
+  if (exploredArticles.has(filename)) {
+    exploredArticles.delete(filename);
+  } else {
+    exploredArticles.add(filename);
+  }
+  updateExploredDisplay();
+  buildCitationList(document.getElementById('citation-search').value);
+  applyCitationColors();
+  if (article && exploredArticles.has(filename)) showCitationArticlePanel(article);
+}
+
+// ── Apply colors to citation network ─────────────────────────────────────────
+function applyCitationColors() {
+  if (!network || currentMode !== 'citation') return;
+
+  const allNodeIds = network.body.data.nodes.getIds();
+  const allEdgeIds = network.body.data.edges.getIds();
+
+  // Reset — no selection
+  if (exploredArticles.size === 0) {
+    network.body.data.nodes.update(allNodeIds.map(id => ({ id, hidden: false })));
+    network.body.data.edges.update(allEdgeIds.map(id => ({
+      id, hidden: false, color: { color: '#aaa' }, width: 1,
+      arrows: { to: { enabled: true }, from: { enabled: false } }
+    })));
+    network.unselectAll();
+    return;
+  }
+
+  // Visible nodes: explored + their neighbors
+  const visible = new Set();
+  exploredArticles.forEach(fn => {
+    const id = citFileToId[fn];
+    if (id !== undefined) visible.add(id);
+  });
+
+  allEdgeIds.forEach(eid => {
+    const e = network.body.data.edges.get(eid);
+    const fromFile = citIdToFile[e.from];
+    const toFile   = citIdToFile[e.to];
+    // from=citer, to=cited
+    if (exploredArticles.has(fromFile) && showCites)   visible.add(e.to);
+    if (exploredArticles.has(toFile)   && showCitedBy) visible.add(e.from);
+  });
+
+  network.body.data.nodes.update(allNodeIds.map(id => ({ id, hidden: !visible.has(id) })));
+
+  // Show ALL edges between visible nodes (respecting toggle direction filter)
+  network.body.data.edges.update(allEdgeIds.map(eid => {
+    const e = network.body.data.edges.get(eid);
+    const fromVisible = visible.has(e.from);
+    const toVisible   = visible.has(e.to);
+    const fromExp = exploredArticles.has(citIdToFile[e.from]);
+    const toExp   = exploredArticles.has(citIdToFile[e.to]);
+
+    // Edge must connect two visible nodes
+    if (!fromVisible || !toVisible) return { id: eid, hidden: true };
+
+    // Apply direction filter
+    // from=citer, to=cited → outgoing = showCites; incoming = showCitedBy
+    const isOutgoing = fromExp || (!toExp); // citer side
+    if (showCites && showCitedBy) {
+      // Both on → show all edges between visible nodes
+      return { id: eid, hidden: false, color: { color: '#5a9fd4' }, width: 1.5, arrows: { to: { enabled: true }, from: { enabled: false } } };
+    }
+    if (showCites && !showCitedBy) {
+      // Only outgoing: show edges where from is explored (citer)
+      if (fromExp) return { id: eid, hidden: false, color: { color: '#5a9fd4' }, width: 1.5, arrows: { to: { enabled: true }, from: { enabled: false } } };
+      return { id: eid, hidden: true };
+    }
+    if (!showCites && showCitedBy) {
+      // Only incoming: show edges where to is explored (cited)
+      if (toExp) return { id: eid, hidden: false, color: { color: '#5a9fd4' }, width: 1.5, arrows: { to: { enabled: true }, from: { enabled: false } } };
+      return { id: eid, hidden: true };
+    }
+    return { id: eid, hidden: true };
+  }));
+
+  // Select explored nodes
+  const exploredIds = [...exploredArticles].map(fn => citFileToId[fn]).filter(id => id !== undefined);
+  if (exploredIds.length) network.selectNodes(exploredIds);
+}
+
+document.getElementById('citation-search').addEventListener('input', e => buildCitationList(e.target.value));
+document.getElementById('citation-threshold').addEventListener('input', e => {
+  document.getElementById('citation-threshold-val').textContent = e.target.value;
+  buildNetwork();
+});
+
+document.getElementById('show-cites-btn').addEventListener('click', function() {
+  showCites = !showCites;
+  this.classList.toggle('active', showCites);
+  applyCitationColors();
+});
+document.getElementById('show-citedby-btn').addEventListener('click', function() {
+  showCitedBy = !showCitedBy;
+  this.classList.toggle('active', showCitedBy);
+  applyCitationColors();
+});
+
+document.getElementById('clear-citations').addEventListener('click', () => {
+  exploredArticles.clear();
+  updateExploredDisplay();
+  buildCitationList();
+  applyCitationColors();
+});
+
+// ── Build co-authorship network ───────────────────────────────────────────────
+function buildCoauthorNetwork(threshold = 1) {
+  const nodes = [], edges = [];
+  const nodeMap = {};
+  const pairs = {};
+
+  function getAuthors(a) {
+    return a.authors ? a.authors.split(";").map(x => x.trim()).filter(Boolean) : [];
+  }
+
+  allArticles.forEach(a => {
+    const authors = getAuthors(a);
+    authors.forEach(au => {
+      if (!(au in nodeMap)) {
+        nodeMap[au] = nodes.length;
+        nodes.push({ id: nodes.length, label: au, title: au, value: 1, group: "author", _author: au });
+      } else {
+        nodes[nodeMap[au]].value++;
+      }
+    });
+    for (let i = 0; i < authors.length; i++) {
+      for (let j = i+1; j < authors.length; j++) {
+        const key = [authors[i], authors[j]].sort().join("|||");
+        if (!pairs[key]) pairs[key] = { a1: authors[i], a2: authors[j], count: 0, articles: [] };
+        pairs[key].count++;
+        pairs[key].articles.push(a);
+      }
+    }
+  });
+
+  Object.values(pairs).forEach(p => {
+    if (p.count >= threshold) {
+      edges.push({
+        from: nodeMap[p.a1],
+        to: nodeMap[p.a2],
+        value: p.count,
+        title: `${p.count} paper${p.count>1?"s":""}`,
+        _articles: p.articles,
+      });
+    }
+  });
+
+  return { nodes, edges };
+}
+
+// ── Render network ────────────────────────────────────────────────────────────
+function buildNetwork() {
+  const threshold = parseInt(document.getElementById("threshold").value);
+  const isDark = html.getAttribute("data-theme") === "dark";
+
+  const coauthorThreshold = parseInt(document.getElementById("coauthor-threshold").value);
+  const citationThreshold = parseInt(document.getElementById("citation-threshold").value);
+  const { nodes, edges } = currentMode === "keyword"
+    ? buildKeywordNetwork(threshold)
+    : currentMode === "coauthor"
+    ? buildCoauthorNetwork(coauthorThreshold)
+    : buildCitationNetwork(citationThreshold);
+
+  // Remove isolated nodes (no edges)
+  const connected = new Set();
+  edges.forEach(e => { connected.add(e.from); connected.add(e.to); });
+  const filteredNodes = nodes.filter(n => connected.has(n.id));
+
+  // Re-index
+  const idMap = {};
+  filteredNodes.forEach((n, i) => { idMap[n.id] = i; n.id = i; });
+  const filteredEdges = edges
+    .filter(e => connected.has(idMap[e.from] !== undefined ? e.from : -1) || (e.from in idMap && e.to in idMap))
+    .map(e => ({ ...e, from: idMap[e.from], to: idMap[e.to] }))
+    .filter(e => e.from !== undefined && e.to !== undefined);
+
+  document.getElementById("network-stats").textContent =
+    `${filteredNodes.length} nodes · ${filteredEdges.length} connections`;
+
+  const container = document.getElementById("network-canvas");
+
+  const options = {
+    nodes: {
+      shape: "dot",
+      scaling: { min: 8, max: 40 },
+      font: { size: 11, color: isDark ? "#ccc" : "#222", face: "-apple-system, sans-serif" },
+      borderWidth: 1.5,
+      color: {
+        background: isDark ? "#4a7fa5" : "#6aafd4",
+        border: isDark ? "#2a5f85" : "#4a8fb4",
+        highlight: { background: "#e07b39", border: "#c05b19" },
+        hover: { background: "#e07b39", border: "#c05b19" },
+      },
+    },
+    edges: {
+      scaling: { min: 1, max: 6 },
+      color: { color: isDark ? "#444" : "#ccc", highlight: "#e07b39", hover: "#e07b39" },
+      smooth: { type: "continuous" },
+      arrows: currentMode === "citation" ? { to: { enabled: true, scaleFactor: 0.6 } } : {},
+    },
+    physics: {
+      stabilization: { iterations: 300, fit: true },
+      barnesHut: { gravitationalConstant: -3000, springLength: 120 },
+    },
+    interaction: { hover: true, tooltipDelay: 200 },
+  };
+
+  if (network) network.destroy();
+  network = new vis.Network(container, { nodes: filteredNodes, edges: filteredEdges }, options);
+
+  // citFileToId and citIdToFile are populated inside buildCitationNetwork
+
+  // Disable physics after stabilization so nodes stop moving
+  network.on("stabilizationIterationsDone", () => {
+    network.setOptions({ physics: false });
+  });
+
+  network.on("click", params => {
+    if (params.nodes.length > 0) {
+      const node = filteredNodes[params.nodes[0]];
+      if (node.group === "keyword") {
+        toggleKw(node._kw);
+      } else if (node.group === "author") {
+        toggleAuthor(node._author);
+      } else if (node.group === "article") {
+        const now = Date.now();
+        const isDbl = (node._filename === lastClicked && now - lastClickTime < 400);
+        lastClicked = node._filename;
+        lastClickTime = now;
+        if (isDbl) {
+          // Double click on node → open article page
+          window.location.href = `literature_database.html?file=${encodeURIComponent(node._filename)}`;
+        } else {
+          // Single click → add/keep in explored
+          citationToggle(node._filename, node._article);
+        }
+      }
+    } else if (params.edges.length > 0) {
+      const edge = filteredEdges[params.edges[0]];
+      if (edge?._articles) showArticleListPanel(edge._articles);
+    }
+  });
+}
+
+// ── Panel helpers ─────────────────────────────────────────────────────────────
+function openPanel(title) {
+  document.getElementById("panel-title").textContent = title;
+  document.getElementById("detail-panel").classList.remove("hidden");
+}
+
+function showKeywordPanel(kw) {
+  const articles = allArticles.filter(a => getKeywords(a).includes(kw));
+  openPanel(`"${kw}"`);
+  document.getElementById("detail-content").innerHTML = `
+    <div class="panel-section-label">${articles.length} article${articles.length!==1?"s":""} with this keyword</div>
+    <div class="article-list">${articles.map(a => articleItemHTML(a)).join("")}</div>`;
+  bindArticleItems();
+}
+
+function showMultiKwPanel() {
+  const articles = getArticlesByKws();
+  const kwList = [...selectedKws].map(k => `<span class="kw-tag">${esc(k)}</span>`).join(" ");
+  const logicLabel = kwLogic === "and" ? "ALL of" : "ANY of";
+  openPanel(`Articles (${kwLogic.toUpperCase()})`);
+  document.getElementById("detail-content").innerHTML = `
+    <div class="panel-section-label">Showing articles with ${logicLabel}:</div>
+    <div class="detail-kw" style="margin-bottom:0.6rem">${kwList}</div>
+    <div style="font-size:0.78rem;font-weight:600;color:var(--accent);margin-bottom:0.4rem">${articles.length} article${articles.length!==1?"s":""}</div>
+    <div class="article-list">${articles.map(a => articleItemHTML(a)).join("")}</div>`;
+  bindArticleItems();
+}
+
+function showCitationArticlePanel(a) {
+  const doiMap = {};
+  allArticles.forEach(x => { if (x.doi) doiMap[x.doi.toLowerCase().trim()] = x; });
+
+  // Articles this one cites (within DB)
+  const cites = [];
+  if (a.references) {
+    a.references.split(';').forEach(ref => {
+      const target = doiMap[ref.trim().toLowerCase()];
+      if (target && target.filename !== a.filename) cites.push(target);
+    });
+  }
+
+  // Articles that cite this one (within DB)
+  const citedBy = allArticles.filter(x =>
+    x.references && x.filename !== a.filename &&
+    x.references.split(';').some(r => r.trim().toLowerCase() === (a.doi || '').toLowerCase())
+  );
+
+  openPanel('Article');
+  document.getElementById('detail-content').innerHTML = `
+    <div class="detail-title">${esc(a.title)}</div>
+    <div class="detail-meta">${esc(a.authors)}<br>${esc(a.journal)} · ${esc(a.year)}</div>
+    <div class="detail-abstract" style="margin-top:0.6rem">${esc(a.abstract || '—')}</div>
+    ${citedBy.length ? `
+      <div class="panel-section-label">Cited by (${citedBy.length} in DB)</div>
+      <div class="article-list">${citedBy.map(x => articleItemHTML(x)).join('')}</div>` : ''}
+    ${cites.length ? `
+      <div class="panel-section-label">Cites (${cites.length} in DB)</div>
+      <div class="article-list">${cites.map(x => articleItemHTML(x)).join('')}</div>` : ''}
+    <div style="margin-top:0.8rem;display:flex;gap:1rem">
+      <a href="literature_database.html?file=${encodeURIComponent(a.filename)}" style="font-size:0.78rem;color:var(--accent)">Open in Review →</a>
+      <a href="../${encodeURIComponent(a.filename)}" target="_blank" style="font-size:0.78rem;color:var(--accent)">Open PDF ↗</a>
+    </div>`;
+  bindArticleItems();
+}
+
+function showMultiAuthorPanel() {
+  const articles = getArticlesByAuthors();
+  const auList = [...selectedAuthors].map(au => `<span class="kw-tag">${esc(au)}</span>`).join(" ");
+  const logicLabel = authorLogic === "and" ? "ALL of" : "ANY of";
+  openPanel(`Authors (${authorLogic.toUpperCase()})`);
+  document.getElementById("detail-content").innerHTML = `
+    <div class="panel-section-label">Showing articles with ${logicLabel}:</div>
+    <div class="detail-kw" style="margin-bottom:0.6rem">${auList}</div>
+    <div style="font-size:0.78rem;font-weight:600;color:var(--accent);margin-bottom:0.4rem">${articles.length} article${articles.length!==1?"s":""}</div>
+    <div class="article-list">${articles.map(a => articleItemHTML(a)).join("")}</div>`;
+  bindArticleItems();
+}
+
+function showAuthorPanel(author) {
+  const articles = allArticles.filter(a =>
+    a.authors && a.authors.split(";").map(x=>x.trim()).includes(author)
+  );
+  openPanel(author);
+  // Co-authors
+  const coauthors = {};
+  articles.forEach(a => {
+    a.authors.split(";").map(x=>x.trim()).forEach(au => {
+      if (au !== author) coauthors[au] = (coauthors[au]||0) + 1;
+    });
+  });
+  const colist = Object.entries(coauthors).sort((a,b)=>b[1]-a[1])
+    .map(([au, n]) => `<span class="kw-tag" onclick="showAuthorPanel('${esc(au)}')">${esc(au)} (${n})</span>`).join("");
+
+  document.getElementById("detail-content").innerHTML = `
+    <div class="panel-section-label">${articles.length} article${articles.length!==1?"s":""}</div>
+    ${colist ? `<div class="panel-section-label">Co-authors</div><div class="detail-kw">${colist}</div>` : ""}
+    <div class="article-list">${articles.map(a => articleItemHTML(a)).join("")}</div>`;
+  bindArticleItems();
+}
+
+function showArticleListPanel(articles) {
+  openPanel(`${articles.length} articles`);
+  document.getElementById("detail-content").innerHTML = `
+    <div class="article-list">${articles.map(a => articleItemHTML(a)).join("")}</div>`;
+  bindArticleItems();
+}
+
+function showArticlePanel(a) {
+  const kws = getKeywords(a);
+  openPanel("Article");
+  document.getElementById("detail-content").innerHTML = `
+    <div class="detail-title">${esc(a.title)}</div>
+    <div class="detail-meta">${esc(a.authors)}<br>${esc(a.journal)} · ${esc(a.year)}</div>
+    <div class="panel-section-label" style="margin-bottom:0.3rem">Short Summary</div>
+    <div class="detail-abstract">${esc(a.abstract || "—")}</div>
+    <div class="panel-section-label">Keywords</div>
+    <div class="detail-kw">${kws.map(k => `<span class="kw-tag" onclick="showKeywordPanel('${esc(k)}')">${esc(k)}</span>`).join("")}</div>
+    <div style="margin-top:0.8rem;display:flex;gap:1rem">
+      <a href="literature_database.html?file=${encodeURIComponent(a.filename)}" style="font-size:0.78rem;color:var(--accent)">Open in database →</a>
+      <a href="../${encodeURIComponent(a.filename)}" target="_blank" style="font-size:0.78rem;color:var(--accent)">Open PDF ↗</a>
+    </div>`;
+}
+
+function articleItemHTML(a) {
+  return `<div class="article-item" data-filename="${esc(a.filename)}">
+    <div class="article-item-title">${esc(a.title)}</div>
+    <div class="article-item-meta">${esc(a.authors?.split(";")[0]?.trim())} et al. · ${esc(a.year)}</div>
+  </div>`;
+}
+
+function bindArticleItems() {
+  document.querySelectorAll(".article-item").forEach(el => {
+    el.addEventListener("click", () => {
+      const a = allArticles.find(x => x.filename === el.dataset.filename);
+      if (a) showArticlePanel(a);
+    });
+  });
+}
+
+function highlightKeywords(kws) {
+  if (!network) return;
+  if (!kws || kws.length === 0) { network.unselectAll(); return; }
+  const nodeIds = network.body.data.nodes.getIds().filter(id => {
+    const n = network.body.data.nodes.get(id);
+    return kws.includes(n._kw);
+  });
+  if (nodeIds.length) network.selectNodes(nodeIds);
+}
+
+// ── Controls ──────────────────────────────────────────────────────────────────
+document.getElementById("threshold").addEventListener("input", e => {
+  document.getElementById("threshold-val").textContent = e.target.value;
+  if (currentMode === "keyword") buildNetwork();
+});
+
+document.querySelectorAll(".mode-tab[data-mode]").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".mode-tab[data-mode]").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentMode = tab.dataset.mode;
+    const isKw  = currentMode === "keyword";
+    const isCo  = currentMode === "coauthor";
+    const isCit = currentMode === "citation";
+    document.getElementById("threshold-section").style.display          = isKw  ? "" : "none";
+    document.getElementById("coauthor-threshold-section").style.display = isCo  ? "" : "none";
+    document.getElementById("kw-filter-section").style.display          = isKw  ? "" : "none";
+    document.getElementById("coauthor-filter-section").style.display    = isCo  ? "" : "none";
+    document.getElementById("kw-list").style.display                    = isKw  ? "" : "none";
+    document.getElementById("author-list").style.display                = isCo  ? "" : "none";
+    document.getElementById("citation-section").style.display           = isCit ? "" : "none";
+    document.getElementById("citation-search-section").style.display    = isCit ? "" : "none";
+    document.getElementById("citation-list").style.display              = isCit ? "" : "none";
+    if (isCo)  buildAuthorList();
+    if (isCit) buildCitationList();
+    buildNetwork();
+  });
+});
+
+document.getElementById("coauthor-threshold").addEventListener("input", e => {
+  document.getElementById("coauthor-threshold-val").textContent = e.target.value;
+  buildNetwork();
+});
+
+document.getElementById("close-panel").addEventListener("click", () => {
+  document.getElementById("detail-panel").classList.add("hidden");
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+google-genai==1.47.0
+pypdf==6.11.0

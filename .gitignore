@@ -1,0 +1,23 @@
+# Dependencies (regenerate with `npm install`)
+node_modules/
+
+# Build output (attach DMGs to GitHub Releases instead of committing them)
+LitMind Build/
+
+# macOS
+.DS_Store
+
+# Personal library data — this repo ships the app template only, never
+# anyone's actual articles/database. Defensive ignores in case a local
+# test run ever creates these inside the working copy.
+Literature_database/literature_database.csv
+Literature_database/literature_database_backup_*.csv
+Literature_database/full_text_index.json
+Literature_database/processed_log.json
+Literature_database/failed_log.json
+Literature_database/citations_log.json
+*.pdf
+
+# Python
+__pycache__/
+*.pyc
