@@ -416,6 +416,82 @@
     cursor: pointer;
   }
   .mode-tab.active { background: var(--bg-header); color: #e8e8e8; border-color: var(--bg-header); }
+
+  /* ── Libraries (Mine / Read / Favorite + custom collections) ── */
+  .lib-filter-btn {
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid var(--btn-border);
+    background: var(--bg-surface);
+    font-family: inherit;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+  }
+  .lib-filter-btn:not(.active):hover { background: var(--btn-hover); color: var(--text); }
+  .lib-filter-btn.active { background: var(--bg-header); color: #e8e8e8; border-color: var(--bg-header); }
+
+  td.labels { white-space: nowrap; text-align: center; }
+  .lib-icon {
+    display: inline-block;
+    cursor: pointer;
+    font-size: 0.9rem;
+    opacity: 0.25;
+    filter: grayscale(1);
+    margin: 0 0.12rem;
+    transition: opacity 0.15s, filter 0.15s;
+  }
+  .lib-icon:hover { opacity: 0.7; }
+  .lib-icon.active { opacity: 1; filter: none; }
+
+  .modal-lib-toggles { display: flex; gap: 1rem; margin: 0.8rem 0; }
+  .lib-icon-lg {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.3rem 0.7rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    opacity: 0.55;
+    transition: opacity 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .lib-icon-lg:hover { opacity: 0.85; }
+  .lib-icon-lg.active { opacity: 1; border-color: var(--accent); color: var(--text); font-weight: 600; }
+
+  .modal-custom-libs { margin: 0.8rem 0; }
+  .custom-lib-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.18rem 0.6rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    margin: 0.15rem 0.25rem 0.15rem 0;
+  }
+  .custom-lib-pill.active { background: var(--bg-header); color: #e8e8e8; border-color: var(--bg-header); }
+
+  #library-banner {
+    display: none;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--bg-detail);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.5rem 0.9rem;
+    margin-bottom: 0.8rem;
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+  #library-banner a { color: var(--text-muted); cursor: pointer; text-decoration: underline; margin-left: auto; font-size: 0.8rem; }
   .kw-pills-wrap {
     display: flex;
     flex-wrap: wrap;
@@ -538,6 +614,30 @@
   }
   #modal-close:hover { background: var(--row-hover); color: var(--text); }
 
+  /* ── Text prompt dialog (replaces window.prompt, unsupported in Electron) ── */
+  .text-dialog-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    z-index: 2000; display: flex; align-items: center; justify-content: center;
+  }
+  .text-dialog-box {
+    background: var(--bg-surface); border-radius: 10px; box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+    width: 100%; max-width: 340px; padding: 1.4rem;
+  }
+  .text-dialog-msg { font-size: 0.88rem; color: var(--text); margin-bottom: 0.7rem; }
+  .text-dialog-input {
+    width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--input-bg, var(--bg)); color: var(--text); font-family: inherit; font-size: 0.9rem;
+  }
+  .text-dialog-input:focus { outline: none; border-color: var(--text-muted); }
+  .text-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+  .text-dialog-btn {
+    padding: 0.4rem 0.9rem; border-radius: 6px; border: 1px solid var(--border);
+    background: none; color: var(--text); font-family: inherit; font-size: 0.85rem; cursor: pointer;
+  }
+  .text-dialog-btn:hover { background: var(--row-hover); }
+  .text-dialog-btn.primary { background: #4caf7d; border-color: #4caf7d; color: #fff; }
+  .text-dialog-btn.primary:hover { opacity: 0.9; }
+
   .modal-title { font-size: 1.15rem; font-style: italic; font-weight: 600; line-height: 1.4; margin-bottom: 0.5rem; padding-right: 2rem; }
   .modal-meta { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.3rem; }
   .modal-badges { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1rem; }
@@ -639,6 +739,7 @@
     <a class="page-tab" href="network.html">Network</a>
     <a class="page-tab" href="analytics.html">Analytics</a>
     <a class="page-tab" href="assistant.html">Assistant</a>
+    <a class="page-tab" href="libraries.html">Libraries</a>
   </div>
   <button id="theme-btn">Dark mode</button>
   <button id="update-btn" style="display:none;background:none;border:1px solid #4caf7d;border-radius:20px;padding:0.2rem 0.7rem;font-family:inherit;font-size:0.75rem;color:#4caf7d;cursor:pointer;margin-left:auto">↻ Update Library</button>
@@ -694,8 +795,16 @@
   <select id="filter-year-to"><option value="">To year</option></select>
   <select id="filter-journal"><option value="">All journals</option></select>
   <select id="filter-type"><option value="">All types</option></select>
+  <button class="lib-filter-btn" id="lib-filter-mine" data-lib="mine">👤 My publications</button>
+  <button class="lib-filter-btn" id="lib-filter-read" data-lib="read">✓ Read</button>
+  <button class="lib-filter-btn" id="lib-filter-favorite" data-lib="favorite">⭐ Favorite</button>
   <button id="view-toggle">⊞ Cards</button>
   <button id="clear-btn">Clear filters</button>
+</div>
+
+<div id="library-banner">
+  <span id="library-banner-text"></span>
+  <a id="library-banner-clear">Show all articles ✕</a>
 </div>
 
 <!-- Keyword filter panel -->
@@ -731,6 +840,7 @@
 <div id="results-wrap">
   <table id="main-table">
     <colgroup>
+      <col style="width:75px">
       <col style="width:140px">
       <col style="width:55px">
       <col style="width:200px">
@@ -742,6 +852,7 @@
     </colgroup>
     <thead>
       <tr>
+        <th>Labels</th>
         <th data-col="authors">Authors<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="year">Year<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="title">Title<span class="sort-arrow"></span><div class="resize-handle"></div></th>
@@ -830,7 +941,153 @@ let selectedKws = new Set();
 let kwLogic = "and";
 let cardView = false;
 
-// ── Load CSV ──────────────────────────────────────────────────────────────────
+// ── Libraries (Mine / Read / Favorite + custom collections) ─────────────────────
+const DEFAULT_LIBRARIES = {
+  mine:     { label: "My publications", icon: "👤", system: true, files: [] },
+  read:     { label: "Read",     icon: "✓",  system: true, files: [] },
+  favorite: { label: "Favorite", icon: "⭐", system: true, files: [] },
+};
+let libraries = {};
+let libraryFilters = new Set();
+
+async function loadLibraries() {
+  // Never let a library-loading failure block the rest of the page (the CSV
+  // load runs independently, but this is defensive in case anything here
+  // ever gets awaited elsewhere).
+  try {
+    if (window.litMind) {
+      libraries = await window.litMind.getLibraries();
+    } else {
+      try { libraries = JSON.parse(localStorage.getItem("litmind_libraries")) || {}; }
+      catch { libraries = {}; }
+    }
+  } catch (e) {
+    console.error("Failed to load libraries:", e);
+    libraries = {};
+  }
+  if (!libraries || typeof libraries !== "object") libraries = {};
+  for (const [id, def] of Object.entries(DEFAULT_LIBRARIES)) {
+    if (!libraries[id]) libraries[id] = JSON.parse(JSON.stringify(def));
+  }
+}
+
+function persistLibraries() {
+  if (window.litMind) window.litMind.saveLibraries(libraries);
+  else localStorage.setItem("litmind_libraries", JSON.stringify(libraries));
+}
+
+function isInLibrary(filename, libId) {
+  return !!(libraries[libId] && libraries[libId].files.includes(filename));
+}
+
+function toggleLibrary(filename, libId) {
+  const lib = libraries[libId];
+  if (!lib) return;
+  const idx = lib.files.indexOf(filename);
+  if (idx === -1) lib.files.push(filename); else lib.files.splice(idx, 1);
+  persistLibraries();
+}
+
+function textPrompt(message, defaultValue = "") {
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    overlay.className = "text-dialog-overlay";
+    overlay.innerHTML = `
+      <div class="text-dialog-box">
+        <div class="text-dialog-msg"></div>
+        <input type="text" class="text-dialog-input">
+        <div class="text-dialog-actions">
+          <button class="text-dialog-btn" data-action="cancel">Cancel</button>
+          <button class="text-dialog-btn primary" data-action="ok">OK</button>
+        </div>
+      </div>`;
+    overlay.querySelector(".text-dialog-msg").textContent = message;
+    const input = overlay.querySelector(".text-dialog-input");
+    input.value = defaultValue;
+    document.body.appendChild(overlay);
+    input.focus();
+    input.select();
+    function close(result) { overlay.remove(); resolve(result); }
+    overlay.querySelector('[data-action="cancel"]').addEventListener("click", () => close(null));
+    overlay.querySelector('[data-action="ok"]').addEventListener("click", () => close(input.value));
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(null); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") close(input.value);
+      if (e.key === "Escape") close(null);
+    });
+  });
+}
+
+function labelsCellHTML(filename) {
+  const f = esc(filename);
+  return `
+    <span class="lib-icon${isInLibrary(filename,'mine')?' active':''}" data-lib="mine" data-file="${f}" title="My publications">👤</span>
+    <span class="lib-icon${isInLibrary(filename,'read')?' active':''}" data-lib="read" data-file="${f}" title="Read">✓</span>
+    <span class="lib-icon${isInLibrary(filename,'favorite')?' active':''}" data-lib="favorite" data-file="${f}" title="Favorite">⭐</span>`;
+}
+
+function renderCustomLibPills(filename) {
+  const f = esc(filename);
+  const custom = Object.entries(libraries).filter(([, lib]) => !lib.system);
+  const pills = custom.map(([id, lib]) => `
+    <span class="custom-lib-pill${isInLibrary(filename,id)?' active':''}" data-lib="${esc(id)}" data-file="${f}">${esc(lib.icon||'📁')} ${esc(lib.label)}</span>`).join("");
+  return pills + `<span class="custom-lib-pill" id="new-custom-lib-pill" data-file="${f}">+ New library</span>`;
+}
+
+function attachModalLibraryHandlers(filename) {
+  document.querySelectorAll("#modal-content .lib-icon-lg").forEach(el => {
+    el.addEventListener("click", () => {
+      toggleLibrary(el.dataset.file, el.dataset.lib);
+      el.classList.toggle("active", isInLibrary(el.dataset.file, el.dataset.lib));
+    });
+  });
+  const attachCustomPills = () => {
+    document.querySelectorAll("#modal-custom-lib-list .custom-lib-pill[data-lib]").forEach(el => {
+      el.addEventListener("click", () => {
+        toggleLibrary(el.dataset.file, el.dataset.lib);
+        el.classList.toggle("active", isInLibrary(el.dataset.file, el.dataset.lib));
+      });
+    });
+    const newBtn = document.getElementById("new-custom-lib-pill");
+    if (newBtn) newBtn.addEventListener("click", async () => {
+      const name = await textPrompt("New library name:");
+      if (!name || !name.trim()) return;
+      const id = "lib_" + Date.now();
+      libraries[id] = { label: name.trim(), icon: "📁", system: false, files: [] };
+      toggleLibrary(filename, id);
+      document.getElementById("modal-custom-lib-list").innerHTML = renderCustomLibPills(filename);
+      attachCustomPills();
+    });
+  };
+  attachCustomPills();
+}
+
+// ── Load CSV + libraries ──────────────────────────────────────────────────────
+// These two loads are intentionally independent: if library-loading errors out
+// for any reason, it must never block the Review table (the CSV) from loading.
+let librariesReady = false;
+let csvReady = false;
+
+function applyLibraryUrlParam() {
+  const libParam = new URLSearchParams(window.location.search).get("library");
+  if (libParam && libraries[libParam]) {
+    libraryFilters.add(libParam);
+    if (["mine","read","favorite"].includes(libParam)) {
+      document.getElementById(`lib-filter-${libParam}`).classList.add("active");
+    } else {
+      document.getElementById("library-banner").style.display = "flex";
+      document.getElementById("library-banner-text").textContent =
+        `Showing library: ${libraries[libParam].icon} ${libraries[libParam].label}`;
+    }
+  }
+}
+
+loadLibraries().then(() => {
+  librariesReady = true;
+  applyLibraryUrlParam();
+  if (csvReady) renderView(getFiltered());
+});
+
 fetch("literature_database.csv")
   .then(r => { if (!r.ok) throw new Error(r.statusText); return r.text(); })
   .then(text => {
@@ -840,7 +1097,8 @@ fetch("literature_database.csv")
       if (!a.doi) a.doi = extractDOI(a.apa_reference);
     });
     buildFilterOptions();
-    renderView(allArticles);
+    csvReady = true;
+    renderView(getFiltered());
     // open specific article if ?file= param is present
     const targetFile = new URLSearchParams(window.location.search).get("file");
     if (targetFile) {
@@ -974,6 +1232,11 @@ function getFiltered() {
       const hay = SEARCH_FIELDS.map(f => (a[f]||"").toLowerCase()).join(" ");
       if (!query.split(/\s+/).every(w => hay.includes(w))) return false;
     }
+    if (libraryFilters.size > 0) {
+      for (const libId of libraryFilters) {
+        if (!isInLibrary(a.filename, libId)) return false;
+      }
+    }
     return true;
   });
 }
@@ -1028,6 +1291,7 @@ function renderCards(articles) {
         <span>${esc(a.year)}</span>
         <span class="card-badge">${esc(a.article_type)}</span>
         ${a.citation_count ? `<span class="card-badge">📖 ${esc(a.citation_count)}</span>` : ""}
+        <span style="margin-left:auto">${labelsCellHTML(a.filename)}</span>
       </div>
       <div class="card-title">${esc(a.title)}</div>
       <div class="card-authors">${esc(a.authors?.split(";").slice(0,3).join("; ") + (a.authors?.split(";").length > 3 ? " et al." : ""))}</div>
@@ -1086,6 +1350,7 @@ function renderTable(articles) {
     const tr = document.createElement("tr");
     tr.dataset.file = a.filename;
     tr.innerHTML = `
+      <td class="labels">${labelsCellHTML(a.filename)}</td>
       <td class="authors">${esc(a.authors)}</td>
       <td class="year">${esc(a.year)}</td>
       <td class="title">${esc(a.title)}</td>
@@ -1126,6 +1391,15 @@ function openArticleModal(a) {
       ${a.citation_count ? `<span class="modal-badge">📖 ${esc(a.citation_count)} citations</span>` : ""}
       ${a.keywords ? a.keywords.split(";").slice(0,6).map(k=>`<span class="modal-badge">${esc(k.trim())}</span>`).join("") : ""}
     </div>
+    <div class="modal-lib-toggles">
+      <span class="lib-icon-lg${isInLibrary(a.filename,'mine')?' active':''}" data-lib="mine" data-file="${esc(a.filename)}">👤 My publications</span>
+      <span class="lib-icon-lg${isInLibrary(a.filename,'read')?' active':''}" data-lib="read" data-file="${esc(a.filename)}">✓ Read</span>
+      <span class="lib-icon-lg${isInLibrary(a.filename,'favorite')?' active':''}" data-lib="favorite" data-file="${esc(a.filename)}">⭐ Favorite</span>
+    </div>
+    <div class="modal-custom-libs">
+      <span class="apa-ref-label" style="display:block;margin-bottom:0.3rem">Libraries</span>
+      <div id="modal-custom-lib-list">${renderCustomLibPills(a.filename)}</div>
+    </div>
     ${a.abstract ? `<div class="modal-abstract">${esc(a.abstract)}</div>` : ""}
     ${accordion}
     <div class="modal-apa">
@@ -1138,6 +1412,7 @@ function openArticleModal(a) {
       ${doi ? `<a class="modal-action-btn" href="https://doi.org/${esc(doi)}" target="_blank">DOI ↗</a>` : ""}
     </div>`;
 
+  attachModalLibraryHandlers(a.filename);
   document.getElementById("article-overlay").classList.add("open");
   document.body.style.overflow = "hidden";
 }
@@ -1336,6 +1611,41 @@ function escWithItalics(str) {
   document.getElementById(id).addEventListener("input", () => renderView(getFiltered()))
 );
 
+// Library label icons — event delegation (rows are re-created on every render,
+// so this is far cheaper than a per-icon listener with 1000s of rows)
+document.getElementById("tbody").addEventListener("click", e => {
+  const icon = e.target.closest(".lib-icon");
+  if (!icon) return;
+  e.stopPropagation();
+  const { lib, file } = icon.dataset;
+  toggleLibrary(file, lib);
+  icon.classList.toggle("active", isInLibrary(file, lib));
+});
+document.getElementById("cards-wrap").addEventListener("click", e => {
+  const icon = e.target.closest(".lib-icon");
+  if (!icon) return;
+  e.stopPropagation();
+  const { lib, file } = icon.dataset;
+  toggleLibrary(file, lib);
+  icon.classList.toggle("active", isInLibrary(file, lib));
+});
+
+// Library quick filters (Mine / Read / Favorite)
+["mine","read","favorite"].forEach(id => {
+  document.getElementById(`lib-filter-${id}`).addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    if (libraryFilters.has(id)) libraryFilters.delete(id); else libraryFilters.add(id);
+    btn.classList.toggle("active", libraryFilters.has(id));
+    renderView(getFiltered());
+  });
+});
+document.getElementById("library-banner-clear").addEventListener("click", () => {
+  libraryFilters.clear();
+  document.getElementById("library-banner").style.display = "none";
+  document.querySelectorAll(".lib-filter-btn").forEach(b => b.classList.remove("active"));
+  renderView(getFiltered());
+});
+
 // Author autocomplete
 const authorInput = document.getElementById("author-search");
 authorInput.addEventListener("input", e => {
@@ -1436,6 +1746,9 @@ document.getElementById("clear-btn").addEventListener("click", () => {
   document.getElementById("filter-type").value = "";
   selectedAuthor = "";
   selectedKws.clear();
+  libraryFilters.clear();
+  document.querySelectorAll(".lib-filter-btn").forEach(b => b.classList.remove("active"));
+  document.getElementById("library-banner").style.display = "none";
   document.getElementById("kw-panel-label").textContent = "Filter by keyword";
   buildKwPills();
   renderView(allArticles);

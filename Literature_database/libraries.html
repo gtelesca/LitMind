@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LitMind – Libraries</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:         #f5f5f5;
+    --bg-surface: #ffffff;
+    --bg-detail:  #f0f0f0;
+    --bg-header:  #2a2a2a;
+    --text:       #1a1a1a;
+    --text-muted: #666;
+    --text-light: #999;
+    --border:     #ddd;
+    --btn-border: #bbb;
+    --btn-hover:  #e8e8e8;
+    --input-bg:   #fff;
+    --shadow:     rgba(0,0,0,0.08);
+    --accent:     #3a3a3a;
+  }
+
+  [data-theme="dark"] {
+    --bg:         #1a1a1a;
+    --bg-surface: #242424;
+    --bg-detail:  #2a2a2a;
+    --bg-header:  #111;
+    --text:       #e8e8e8;
+    --text-muted: #aaa;
+    --text-light: #666;
+    --border:     #3a3a3a;
+    --btn-border: #555;
+    --btn-hover:  #333;
+    --input-bg:   #2a2a2a;
+    --shadow:     rgba(0,0,0,0.3);
+    --accent:     #ccc;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text);
+    background: var(--bg);
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .page-content { padding: 1.5rem 2rem; max-width: 1100px; margin: 0 auto; }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0 1.2rem;
+    height: 52px;
+    background: var(--bg-header);
+    color: #e8e8e8;
+    flex-shrink: 0;
+    margin-bottom: 1.5rem;
+    position: relative;
+  }
+  .top-bar h1 { font-size: 1rem; font-weight: 600; color: #e8e8e8; letter-spacing: -0.01em; }
+
+  .page-tabs {
+    display: flex;
+    gap: 0.25rem;
+    background: rgba(255,255,255,0.08);
+    border-radius: 8px;
+    padding: 0.2rem;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  .page-tab {
+    padding: 0.25rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.82rem;
+    font-family: inherit;
+    color: #aaa;
+    text-decoration: none;
+    transition: background 0.15s, color 0.15s;
+    cursor: pointer;
+  }
+  .page-tab:hover { color: #fff; }
+  .page-tab.active { background: #3a3a3a; color: #fff; }
+
+  #theme-btn {
+    background: none;
+    border: 1px solid #555;
+    border-radius: 20px;
+    padding: 0.2rem 0.7rem;
+    font-family: inherit;
+    font-size: 0.75rem;
+    color: #aaa;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+    margin-left: auto;
+  }
+  #theme-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+
+  .lib-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.2rem; }
+  .lib-header p { color: var(--text-muted); font-size: 0.88rem; margin-top: 0.2rem; }
+
+  #new-lib-btn {
+    padding: 0.5rem 1.1rem;
+    border: none;
+    border-radius: 6px;
+    background: #4caf7d;
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #new-lib-btn:hover { opacity: 0.9; }
+
+  .lib-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .lib-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem;
+    box-shadow: 0 1px 4px var(--shadow);
+    cursor: pointer;
+    transition: box-shadow 0.15s, border-color 0.15s;
+    position: relative;
+  }
+  .lib-card:hover { box-shadow: 0 3px 12px var(--shadow); border-color: var(--text-light); }
+
+  .lib-card-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+  .lib-card-label { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 0.2rem; }
+  .lib-card-count { font-size: 0.8rem; color: var(--text-muted); }
+  .lib-card-system-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-light);
+    margin-top: 0.4rem;
+  }
+
+  .lib-card-actions {
+    position: absolute;
+    top: 0.7rem; right: 0.7rem;
+    display: flex;
+    gap: 0.3rem;
+  }
+  .lib-card-action-btn {
+    background: none;
+    border: none;
+    font-size: 0.85rem;
+    color: var(--text-light);
+    cursor: pointer;
+    padding: 0.1rem 0.3rem;
+    border-radius: 4px;
+  }
+  .lib-card-action-btn:hover { background: var(--btn-hover); color: var(--text); }
+
+  #empty-state {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-muted);
+    font-style: italic;
+    display: none;
+  }
+
+  /* ── Text prompt dialog (replaces window.prompt, unsupported in Electron) ── */
+  .text-dialog-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    z-index: 2000; display: flex; align-items: center; justify-content: center;
+  }
+  .text-dialog-box {
+    background: var(--bg-surface); border-radius: 10px; box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+    width: 100%; max-width: 340px; padding: 1.4rem;
+  }
+  .text-dialog-msg { font-size: 0.88rem; color: var(--text); margin-bottom: 0.7rem; }
+  .text-dialog-input {
+    width: 100%; padding: 0.5rem 0.7rem; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--input-bg); color: var(--text); font-family: inherit; font-size: 0.9rem;
+  }
+  .text-dialog-input:focus { outline: none; border-color: var(--text-muted); }
+  .text-dialog-actions { display: flex; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
+  .text-dialog-btn {
+    padding: 0.4rem 0.9rem; border-radius: 6px; border: 1px solid var(--border);
+    background: none; color: var(--text); font-family: inherit; font-size: 0.85rem; cursor: pointer;
+  }
+  .text-dialog-btn:hover { background: var(--btn-hover); }
+  .text-dialog-btn.primary { background: #4caf7d; border-color: #4caf7d; color: #fff; }
+  .text-dialog-btn.primary:hover { opacity: 0.9; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <div style="display:flex;flex-direction:column;gap:0.05rem">
+    <span style="font-size:0.65rem;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:#888">LitMind</span>
+    <h1>Libraries</h1>
+  </div>
+  <div class="page-tabs">
+    <a class="page-tab" href="literature_database.html">Review</a>
+    <a class="page-tab" href="network.html">Network</a>
+    <a class="page-tab" href="analytics.html">Analytics</a>
+    <a class="page-tab" href="assistant.html">Assistant</a>
+    <a class="page-tab active" href="libraries.html">Libraries</a>
+  </div>
+  <button id="theme-btn">Dark mode</button>
+</div>
+
+<div class="page-content">
+  <div class="lib-header">
+    <div>
+      <p>Curated collections of articles — quick tags (My publications, Read, Favorite) plus any custom library you build around a topic.</p>
+    </div>
+    <button id="new-lib-btn">+ New Library</button>
+  </div>
+
+  <div class="lib-grid" id="lib-grid"></div>
+  <div id="empty-state">No custom libraries yet — click "+ New Library" to start one.</div>
+</div>
+
+<script>
+// ── Theme toggle ──────────────────────────────────────────────────────────────
+const themeBtn = document.getElementById("theme-btn");
+const html = document.documentElement;
+function setTheme(dark) {
+  html.setAttribute("data-theme", dark ? "dark" : "light");
+  themeBtn.textContent = dark ? "Light mode" : "Dark mode";
+  localStorage.setItem("theme", dark ? "dark" : "light");
+}
+themeBtn.addEventListener("click", () => setTheme(html.getAttribute("data-theme") !== "dark"));
+if (localStorage.getItem("theme") === "dark") setTheme(true);
+
+// ── Libraries data (same storage/logic as literature_database.html) ─────────────
+const DEFAULT_LIBRARIES = {
+  mine:     { label: "My publications", icon: "👤", system: true, files: [] },
+  read:     { label: "Read",     icon: "✓",  system: true, files: [] },
+  favorite: { label: "Favorite", icon: "⭐", system: true, files: [] },
+};
+let libraries = {};
+
+async function loadLibraries() {
+  try {
+    if (window.litMind) {
+      libraries = await window.litMind.getLibraries();
+    } else {
+      try { libraries = JSON.parse(localStorage.getItem("litmind_libraries")) || {}; }
+      catch { libraries = {}; }
+    }
+  } catch (e) {
+    console.error("Failed to load libraries:", e);
+    libraries = {};
+  }
+  if (!libraries || typeof libraries !== "object") libraries = {};
+  for (const [id, def] of Object.entries(DEFAULT_LIBRARIES)) {
+    if (!libraries[id]) libraries[id] = JSON.parse(JSON.stringify(def));
+  }
+}
+
+function persistLibraries() {
+  if (window.litMind) window.litMind.saveLibraries(libraries);
+  else localStorage.setItem("litmind_libraries", JSON.stringify(libraries));
+}
+
+function textPrompt(message, defaultValue = "") {
+  return new Promise((resolve) => {
+    const overlay = document.createElement("div");
+    overlay.className = "text-dialog-overlay";
+    overlay.innerHTML = `
+      <div class="text-dialog-box">
+        <div class="text-dialog-msg"></div>
+        <input type="text" class="text-dialog-input">
+        <div class="text-dialog-actions">
+          <button class="text-dialog-btn" data-action="cancel">Cancel</button>
+          <button class="text-dialog-btn primary" data-action="ok">OK</button>
+        </div>
+      </div>`;
+    overlay.querySelector(".text-dialog-msg").textContent = message;
+    const input = overlay.querySelector(".text-dialog-input");
+    input.value = defaultValue;
+    document.body.appendChild(overlay);
+    input.focus();
+    input.select();
+    function close(result) { overlay.remove(); resolve(result); }
+    overlay.querySelector('[data-action="cancel"]').addEventListener("click", () => close(null));
+    overlay.querySelector('[data-action="ok"]').addEventListener("click", () => close(input.value));
+    overlay.addEventListener("click", (e) => { if (e.target === overlay) close(null); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") close(input.value);
+      if (e.key === "Escape") close(null);
+    });
+  });
+}
+
+function esc(str) {
+  return (str ?? "").toString().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+function renderGrid() {
+  const grid = document.getElementById("lib-grid");
+  grid.innerHTML = "";
+  const entries = Object.entries(libraries);
+  document.getElementById("empty-state").style.display =
+    entries.filter(([,l]) => !l.system).length === 0 ? "none" : "none"; // system libs always shown, so keep hidden
+
+  // system libraries first, in a fixed order, then custom (alphabetical)
+  const order = ["mine", "read", "favorite"];
+  const system = order.filter(id => libraries[id]).map(id => [id, libraries[id]]);
+  const custom = entries.filter(([id, l]) => !l.system).sort((a,b) => a[1].label.localeCompare(b[1].label));
+
+  [...system, ...custom].forEach(([id, lib]) => {
+    const card = document.createElement("div");
+    card.className = "lib-card";
+    card.innerHTML = `
+      ${!lib.system ? `<div class="lib-card-actions">
+        <button class="lib-card-action-btn" data-action="rename" title="Rename">✎</button>
+        <button class="lib-card-action-btn" data-action="delete" title="Delete">🗑</button>
+      </div>` : ""}
+      <div class="lib-card-icon">${esc(lib.icon || "📁")}</div>
+      <div class="lib-card-label">${esc(lib.label)}</div>
+      <div class="lib-card-count">${lib.files.length} article${lib.files.length !== 1 ? "s" : ""}</div>
+      ${lib.system ? `<span class="lib-card-system-tag">Quick tag</span>` : ""}`;
+    card.addEventListener("click", (e) => {
+      if (e.target.closest(".lib-card-action-btn")) return;
+      window.location.href = `literature_database.html?library=${encodeURIComponent(id)}`;
+    });
+    const renameBtn = card.querySelector('[data-action="rename"]');
+    if (renameBtn) renameBtn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const name = await textPrompt("Rename library:", lib.label);
+      if (!name || !name.trim()) return;
+      lib.label = name.trim();
+      persistLibraries();
+      renderGrid();
+    });
+    const deleteBtn = card.querySelector('[data-action="delete"]');
+    if (deleteBtn) deleteBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!confirm(`Delete library "${lib.label}"? This only removes the label — your articles and PDFs are untouched.`)) return;
+      delete libraries[id];
+      persistLibraries();
+      renderGrid();
+    });
+    grid.appendChild(card);
+  });
+}
+
+document.getElementById("new-lib-btn").addEventListener("click", async () => {
+  const name = await textPrompt("New library name:");
+  if (!name || !name.trim()) return;
+  const id = "lib_" + Date.now();
+  libraries[id] = { label: name.trim(), icon: "📁", system: false, files: [] };
+  persistLibraries();
+  renderGrid();
+});
+
+loadLibraries().then(renderGrid);
+</script>
+</body>
+</html>

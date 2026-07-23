@@ -1,6 +1,6 @@
 {
   "name": "litmind",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "LitMind – AI-powered research library",
   "author": "Giovanni Telesca",
   "main": "main.js",

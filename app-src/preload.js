@@ -12,4 +12,6 @@ contextBridge.exposeInMainWorld('litMind', {
   abortUpdate: ()        => ipcRenderer.send('abort-update'),
   geminiChat:  (payload)   => ipcRenderer.invoke('gemini-chat', payload),
   getFullText: (filenames) => ipcRenderer.invoke('get-fulltext', filenames),
+  getLibraries:  ()        => ipcRenderer.invoke('get-libraries'),
+  saveLibraries: (data)    => ipcRenderer.invoke('save-libraries', data),
 });

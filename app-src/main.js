@@ -360,6 +360,29 @@ ipcMain.handle('get-fulltext', async (event, filenames) => {
   return result;
 });
 
+// ── Libraries (user-curated tags/collections: Mine, Read, Favorite + custom) ────
+const DEFAULT_LIBRARIES = {
+  mine:     { label: 'My publications', icon: '👤', system: true, files: [] },
+  read:     { label: 'Read',     icon: '✓',  system: true, files: [] },
+  favorite: { label: 'Favorite', icon: '⭐', system: true, files: [] },
+};
+
+ipcMain.handle('get-libraries', () => {
+  const libPath = path.join(DB_FOLDER, 'libraries.json');
+  if (!fs.existsSync(libPath)) return DEFAULT_LIBRARIES;
+  try {
+    return JSON.parse(fs.readFileSync(libPath, 'utf-8'));
+  } catch {
+    return DEFAULT_LIBRARIES;
+  }
+});
+
+ipcMain.handle('save-libraries', (event, data) => {
+  const libPath = path.join(DB_FOLDER, 'libraries.json');
+  fs.writeFileSync(libPath, JSON.stringify(data, null, 2));
+  return { ok: true };
+});
+
 // ── Gemini chat (Assistant) ────────────────────────────────────────────────────
 ipcMain.handle('gemini-chat', async (event, { apiKey, contents, systemInstruction }) => {
   const key = apiKey || loadConfig().geminiApiKey || process.env.GEMINI_API_KEY;
