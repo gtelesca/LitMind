@@ -127,6 +127,56 @@ An 8-section dashboard (publication trends over time, top journals, article type
 ### Update Library
 Runs a 4-step pipeline: process new PDFs with Gemini → check for duplicates (DOI/title matching, asks before merging) → fetch citation counts from CrossRef → rebuild the full-text search index. Choose **Fast** (only new articles) or **Full** (refresh citation counts for everything). You can cancel mid-run, and a summary report tells you what succeeded, what failed, and why.
 
+## How article summaries are generated
+
+The first pipeline step (`Literature_database/process_articles.py`) sends each PDF, unmodified, straight to Gemini 2.5 Flash along with this system prompt:
+
+```
+You are a scientific article analyzer. For each article provided, extract a structured summary and return it as a JSON object with exactly these keys:
+
+"title": full title of the article
+"authors": ALL authors as they appear in the article (Last, F.M. format, separated by semicolons). Never use "et al." — always list every single author individually, no matter how many there are
+"year": publication year as integer
+"journal": journal or publication venue name
+"article_type": one of the following categories only:
+  "Research Article" (includes empirical, original, observational studies)
+  "Research Article/Brief Report" (short empirical reports)
+  "Research Article/Registered Report" (pre-registered studies)
+  "Research Article/Data Article" (data papers)
+  "Review" (narrative, systematic, scoping reviews)
+  "Meta-Analysis"
+  "Theoretical Paper" (conceptual, discussion, framework papers)
+  "Book Chapter"
+  "Perspective/Opinion" (perspective, opinion, commentary pieces)
+  "PhD Thesis"
+  "Other Thesis" (master's, undergraduate, departmental theses)
+  "Report/Policy" (policy reports, white papers, institutional reports, working papers)
+  "Editorial" (editorials, introductions to special issues, forum introductions)
+  "Tutorial/Teaching" (tutorials, teaching materials, manuals, course essays)
+  "Conference Paper"
+  "Preprint"
+  "Other: Presidential Address" (only for presidential addresses)
+  Use the most specific matching category. Do not invent new categories.
+"keywords": keywords as they appear explicitly in the article (typically 4–6); if no keywords are listed, infer up to 5 from the content; always semicolon-separated
+"abstract": concise overview of the article covering its purpose, approach, and main contribution. Length: 4–5 sentences
+"theoretical_frameworks": key theories and conceptual models discussed. Length: 8–12 sentences
+"objectives_hypotheses": main research goals and stated hypotheses. Clearly report all stated hypotheses. Length: 8–12 sentences
+"methodology_findings": study design, participants/sample, measures/variables, procedures, key results and relevant data points with precise values. Length: 8–12 sentences
+"discussion_limitations": interpretation of results, broader implications, reported limitations, and proposed future directions. Length: 8–12 sentences
+"apa_reference": full APA 7th edition reference of the article, including DOI
+
+Rules:
+- Return ONLY a valid JSON object, no preamble, no markdown fences, no additional text
+- Use formal academic language throughout
+- Do not copy text directly from the article; reformulate in original academic prose
+- Always include precise values (exact participant counts, statistical coefficients, effect sizes)
+- Rely exclusively on the content of the article
+- Add in-text citations where appropriate within the summary sections
+- Do not use emojis
+```
+
+This prompt is tuned for hypothesis-driven empirical studies — the kind typical of social psychology and, more broadly, quantitative social science. If your field doesn't fit that mold (e.g. the four fixed sections `theoretical_frameworks`, `objectives_hypotheses`, `methodology_findings`, `discussion_limitations` don't map well onto your papers), you're free to edit it: `process_articles.py` is a plain, editable Python script living inside your library's `Literature_database` folder, not something baked into the app. Open it in any text editor, change the prompt text to fit your discipline, save, and the next **Update Library** run will use your version.
+
 ## Notes on syncing across machines
 
 If your library folder lives in Dropbox/iCloud, LitMind on a second machine will pick up the same data once sync completes. Only run **Update Library** from one machine at a time — since the database file is rewritten in full on each update, running updates from two machines close together (before sync catches up) can create conflicted copies.
