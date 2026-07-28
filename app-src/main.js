@@ -384,7 +384,7 @@ ipcMain.handle('save-libraries', (event, data) => {
 });
 
 // ── Gemini chat (Assistant) ────────────────────────────────────────────────────
-ipcMain.handle('gemini-chat', async (event, { apiKey, contents, systemInstruction }) => {
+ipcMain.handle('gemini-chat', async (event, { apiKey, contents, systemInstruction, timeoutMs }) => {
   const key = apiKey || loadConfig().geminiApiKey || process.env.GEMINI_API_KEY;
   if (!key) return { error: 'Nessuna API key Gemini configurata.' };
 
@@ -397,8 +397,9 @@ ipcMain.handle('gemini-chat', async (event, { apiKey, contents, systemInstructio
     generationConfig: { thinkingConfig: { thinkingBudget: 0 } },
   };
 
+  const effectiveTimeout = timeoutMs || 60000;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60000); // 60s timeout
+  const timeout = setTimeout(() => controller.abort(), effectiveTimeout);
 
   try {
     const res = await fetch(url, {
@@ -415,7 +416,7 @@ ipcMain.handle('gemini-chat', async (event, { apiKey, contents, systemInstructio
     if (!text) return { error: 'Empty response from the model. Raw response: ' + JSON.stringify(data).slice(0, 300) };
     return { text };
   } catch (e) {
-    if (e.name === 'AbortError') return { error: 'Request timed out after 60s.' };
+    if (e.name === 'AbortError') return { error: `Request timed out after ${Math.round(effectiveTimeout / 1000)}s.` };
     return { error: e.message || String(e) };
   } finally {
     clearTimeout(timeout);

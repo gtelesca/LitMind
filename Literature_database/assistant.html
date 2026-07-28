@@ -731,6 +731,9 @@ async function callGeminiDeep(question, filenames) {
     apiKey: geminiKey,
     contents: [{ role: "user", parts: [{ text: prompt }] }],
     systemInstruction: deepInstruction,
+    // Deep search sends up to ~900k chars of full-text context, so it
+    // legitimately needs more time to respond than a standard-mode lookup.
+    timeoutMs: 180000,
   });
 
   // Attach debug info so the caller can display it

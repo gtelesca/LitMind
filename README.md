@@ -34,17 +34,18 @@ running locally, offline-capable once your library is indexed.
 
 **About cost:** the API is pay-as-you-go, billed by usage, not a flat subscription. There's a free tier, but it's rate-limited and easy to hit if you're processing many articles at once. For reference, processing a personal library of ~1,700 articles (metadata + summaries for each, plus ongoing Assistant chat use) cost around **€17 over 90 days** of fairly intensive use. Light, occasional use (browsing + a few Assistant questions, no bulk updates) costs a lot less. Check current pricing at [ai.google.dev/pricing](https://ai.google.dev/pricing) and keep an eye on usage in the [Google AI Studio](https://aistudio.google.com/) dashboard if you're cost-conscious.
 
-## What's new in v1.1 (beta)
+## What's new in v1.1
 
 - **Libraries** — a new tab for organizing your collection: quick tags (My publications, Read, Favorite) plus custom collections you build around a topic.
 - Icons for every tag are always visible right in the Review table, and update live as you toggle them.
+- **Download references (.txt)** — export the APA reference list of whatever's currently filtered (a library, a search, or any combination) as a plain-text file, right from the Review toolbar.
+- The Review toolbar is now laid out in a consistent 3-row grid, with a bigger search bar and uniform-height buttons.
 - Fixed a bug where creating a custom library could silently fail to do anything.
+- Fixed the Assistant's Deep search mode timing out on large full-text contexts (60s → 180s).
 
 |                              |                                |
 | ---------------------------- | ------------------------------ |
 | ![Libraries tab](assets/screenshots/libraries.png) | ![Labels in the Review table](assets/screenshots/libraries-table.png) |
-
-v1.1 is still being tested — **v1.0 remains the recommended download** for most people. If you want to try the new Libraries feature early, grab the v1.1 DMG from the [Releases](../../releases) page instead.
 
 ## Installing
 

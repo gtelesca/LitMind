@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.1.1
+
+### Added
+- **Libraries** — a 5th nav tab for organizing your collection: quick tags (My publications, Read, Favorite) plus custom collections you build around a topic, with icons always visible in the Review table.
+- **Download references (.txt)** — export the APA reference list of whatever's currently filtered (a library, a search, or any combination) as a plain-text file, from the Review toolbar.
+- The Review toolbar is now laid out in a consistent 3-row grid: search/filters, library/view controls, keyword panel — with a bigger search bar, a narrower journal dropdown, and uniform-height buttons.
+
+### Fixed
+- Creating a custom library silently did nothing — Electron's renderer doesn't implement `window.prompt()`; replaced it with a custom in-page dialog.
+- The Assistant's Deep search mode could time out on large full-text contexts — raised its timeout from 60s to 180s.
+
 ## v1.0.0 — first public release
 
 LitMind is a distributable fork of a personal tool ("GT Library"), reworked so anyone

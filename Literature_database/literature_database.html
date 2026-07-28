@@ -132,14 +132,20 @@
   /* ── Controls ── */
   #controls {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 0.5rem;
     margin-bottom: 0.8rem;
+  }
+
+  .controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     align-items: center;
   }
 
   #search {
-    flex: 1 1 260px;
+    flex: 3 1 320px;
     padding: 0.45rem 0.75rem;
     border: 1px solid var(--border);
     border-radius: 6px;
@@ -152,6 +158,21 @@
   }
   #search:focus { border-color: var(--text-muted); }
 
+  #author-search {
+    width: 100%;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 0.88rem;
+    background: var(--input-bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+    box-sizing: border-box;
+  }
+  #author-search:focus { border-color: var(--text-muted); }
+
   select {
     padding: 0.45rem 0.6rem;
     border: 1px solid var(--border);
@@ -162,6 +183,8 @@
     color: var(--text);
     cursor: pointer;
   }
+
+  #filter-journal { flex: 0 1 140px; min-width: 0; }
 
   #clear-btn {
     padding: 0.45rem 1rem;
@@ -175,6 +198,27 @@
     transition: background 0.15s;
   }
   #clear-btn:hover { background: var(--btn-hover); color: var(--text); }
+
+  #export-refs-btn {
+    padding: 0.45rem 1rem;
+    border: 1px solid var(--btn-border);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    font-family: inherit;
+    font-size: 0.88rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: background 0.15s;
+  }
+  #export-refs-btn:hover { background: var(--btn-hover); color: var(--text); }
+
+  .row2-btn {
+    height: 34px;
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+  }
 
   #counter {
     font-size: 0.82rem;
@@ -786,20 +830,25 @@
 </div>
 
 <div id="controls">
-  <input type="search" id="search" placeholder="Search title, keywords, findings…" style="flex:1 1 220px">
-  <div class="autocomplete-wrap">
-    <input type="search" id="author-search" placeholder="Search author…" autocomplete="off">
-    <div class="autocomplete-list" id="author-list"></div>
+  <div class="controls-row">
+    <input type="search" id="search" placeholder="Search title, keywords, findings…">
+    <div class="autocomplete-wrap">
+      <input type="search" id="author-search" placeholder="Search author…" autocomplete="off">
+      <div class="autocomplete-list" id="author-list"></div>
+    </div>
+    <select id="filter-year-from"><option value="">From year</option></select>
+    <select id="filter-year-to"><option value="">To year</option></select>
+    <select id="filter-journal"><option value="">All journals</option></select>
+    <select id="filter-type"><option value="">All types</option></select>
   </div>
-  <select id="filter-year-from"><option value="">From year</option></select>
-  <select id="filter-year-to"><option value="">To year</option></select>
-  <select id="filter-journal"><option value="">All journals</option></select>
-  <select id="filter-type"><option value="">All types</option></select>
-  <button class="lib-filter-btn" id="lib-filter-mine" data-lib="mine">👤 My publications</button>
-  <button class="lib-filter-btn" id="lib-filter-read" data-lib="read">✓ Read</button>
-  <button class="lib-filter-btn" id="lib-filter-favorite" data-lib="favorite">⭐ Favorite</button>
-  <button id="view-toggle">⊞ Cards</button>
-  <button id="clear-btn">Clear filters</button>
+  <div class="controls-row">
+    <button class="lib-filter-btn row2-btn" id="lib-filter-mine" data-lib="mine">👤 My publications</button>
+    <button class="lib-filter-btn row2-btn" id="lib-filter-read" data-lib="read">✓ Read</button>
+    <button class="lib-filter-btn row2-btn" id="lib-filter-favorite" data-lib="favorite">⭐ Favorite</button>
+    <button id="view-toggle" class="row2-btn">⊞ Cards view</button>
+    <button id="clear-btn" class="row2-btn">Clear filters</button>
+    <button id="export-refs-btn" class="row2-btn">⬇ References (.txt)</button>
+  </div>
 </div>
 
 <div id="library-banner">
@@ -1639,6 +1688,34 @@ document.getElementById("cards-wrap").addEventListener("click", e => {
     renderView(getFiltered());
   });
 });
+function exportReferences() {
+  const refs = getFiltered()
+    .map(a => a.apa_reference)
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b));
+  if (!refs.length) return;
+
+  const lines = [
+    "LitMind — Reference list",
+    new Date().toLocaleString(),
+    `${refs.length} reference${refs.length !== 1 ? "s" : ""}`,
+    "",
+  ];
+  refs.forEach(r => lines.push(r, ""));
+
+  const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const ts = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+  a.href = url;
+  a.download = `litmind-references-${ts}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+document.getElementById("export-refs-btn").addEventListener("click", exportReferences);
+
 document.getElementById("library-banner-clear").addEventListener("click", () => {
   libraryFilters.clear();
   document.getElementById("library-banner").style.display = "none";
@@ -1680,7 +1757,7 @@ document.getElementById("kw-clear-btn").addEventListener("click", () => {
 // View toggle
 document.getElementById("view-toggle").addEventListener("click", () => {
   cardView = !cardView;
-  document.getElementById("view-toggle").textContent = cardView ? "☰ Table" : "⊞ Cards";
+  document.getElementById("view-toggle").textContent = cardView ? "☰ Table view" : "⊞ Cards view";
   document.getElementById("results-wrap").classList.toggle("cards-mode", cardView);
   document.getElementById("cards-wrap").classList.toggle("active", cardView);
   renderView(getFiltered());
