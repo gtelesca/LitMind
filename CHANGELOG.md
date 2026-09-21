@@ -1,5 +1,31 @@
 # Changelog
 
+## v1.1.2
+
+### Added
+- **Show or hide table columns** — right-click any column header in the Review table. Your choice is remembered.
+- **Published column** (optional, hidden by default) — the publication date as year-month, taken from CrossRef (online date first, then print). Filled by the citation step of **Update Library**; run a **Full** update once to fill it for articles you already have.
+- **Automatic DOI recovery** — for articles without a DOI, the citation step now searches CrossRef by title, first author and journal. Only safe matches are applied (the first author must match and the title must be near-identical); uncertain ones are saved in `doi_candidates.json` for manual review, and the update summary lists what was recovered. Articles already searched without success are not searched again, except in **Full** mode.
+- **Libraries: table view** next to the card view, and cards that are all the same size.
+- **ⓘ explanations** on every Analytics chart and on the Network modes and controls.
+- **Large collaborations** — articles with more than 20 authors (the APA 7 limit) now show as "First author et al. (N authors)" in the table. The complete list is kept in a new `authors_full` column and is used for the author search, the Analytics author charts and the co-author network, so an author is always a real name, never "et al.". In the co-author network these articles count for each author but draw no links, unless you tick **Include large collaborations**.
+- README: a section explaining why citation counts (CrossRef) are lower than Google Scholar's.
+
+### Changed
+- The rule for abbreviating long author lists now lives in code instead of the AI prompt. The old prompt contradicted itself ("never use et al." vs "abbreviate multi-lab papers") and gave inconsistent results, including abbreviations on articles with only 6 authors.
+- The Network slider "Min. shared keywords" is now "Min. shared articles", which is what it counts.
+- Analytics year charts now include articles published before 1971 (they were silently left out).
+- The **Type** column in the Review table now wraps like the other columns.
+
+### Fixed
+- A malformed JSON reply from Gemini is now retried immediately (up to 5 times) instead of failing the article until the next update.
+- The terminal report's "Senza DOI" count included leftovers from renamed or deleted files; it now counts only this run.
+- New rows are written following the CSV file's actual header, so a library created with an older column order can no longer end up with misaligned rows. Missing columns are added automatically.
+- Removed the "Network ↗" link in the article cards, which did not do anything.
+
+### Notes
+- Pages and scripts are copied into a library folder the first time it is created. To use the v1.1.2 pages and scripts in a library you already have, copy the updated `Literature_database` files over yours; new columns are added to your CSV by the next update.
+
 ## v1.1.1
 
 ### Added

@@ -66,6 +66,24 @@
   table.heatmap tr:hover td { background:var(--bg); }
 
   #loading { text-align:center; padding:3rem; color:var(--text-muted); font-style:italic; }
+
+  /* ── Info (ⓘ) buttons and popover ── */
+  .info-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; margin-left: 0.45rem; padding: 0;
+    border: 1px solid var(--text-light); border-radius: 50%;
+    background: none; color: var(--text-muted);
+    font: italic 600 10px/1 Georgia, serif; text-transform: none; letter-spacing: 0;
+    cursor: pointer; vertical-align: middle;
+  }
+  .info-btn:hover, .info-btn.open { color: var(--text); border-color: var(--text-muted); }
+  #info-pop {
+    display: none; position: fixed; z-index: 3000; max-width: 300px;
+    padding: 0.7rem 0.85rem; background: var(--bg-surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    font-size: 0.8rem; font-weight: 400; line-height: 1.5; text-transform: none; letter-spacing: 0;
+  }
+  #info-pop.open { display: block; }
 </style>
 </head>
 <body>
@@ -122,7 +140,7 @@
       </div>
       <div class="kw-selector" id="kw-pills"></div>
       <div class="chart-box">
-        <h2>Articles per keyword per year</h2>
+        <h2>Articles per keyword per year<button type="button" class="info-btn" aria-label="More info" data-info="How many articles in your library carry each keyword, per publication year. Shows the most frequent keywords (up to &#x27;Max lines&#x27;); click keyword chips to compare specific ones. Keywords are matched case-insensitively.">i</button></h2>
         <canvas id="timeline-chart"></canvas>
       </div>
     </div>
@@ -150,7 +168,7 @@
         </select>
       </div>
       <div class="chart-box">
-        <h2>Citation impact by keyword</h2>
+        <h2>Citation impact by keyword<button type="button" class="info-btn" aria-label="More info" data-info="How cited the articles tagged with each keyword are, using CrossRef counts. Choose Avg, Total or Median: the median is the most robust when one very famous paper skews the average. Only articles with at least one citation are counted.">i</button></h2>
         <canvas id="kwcit-chart"></canvas>
       </div>
     </div>
@@ -172,7 +190,7 @@
         </select>
       </div>
       <div class="chart-box">
-        <h2>Journal × Keyword — cell = number of articles</h2>
+        <h2>Journal × Keyword — cell = number of articles<button type="button" class="info-btn" aria-label="More info" data-info="Rows are journals with at least the chosen number of articles in your library (N = their total); columns are the library&#x27;s most frequent keywords. Each cell counts that journal&#x27;s articles with that keyword; darker means more.">i</button></h2>
         <div class="heatmap-wrap" id="journal-heatmap"></div>
       </div>
     </div>
@@ -181,11 +199,11 @@
     <div class="section" id="section-types">
       <div class="chart-grid">
         <div class="chart-box">
-          <h2>Distribution by article type</h2>
+          <h2>Distribution by article type<button type="button" class="info-btn" aria-label="More info" data-info="Share of your library by article type (Research Article, Review, Book Chapter…), as classified by the AI when the article was imported. Untyped articles appear as &#x27;Unknown&#x27;.">i</button></h2>
           <canvas id="types-chart"></canvas>
         </div>
         <div class="chart-box">
-          <h2>Article types per year (stacked)</h2>
+          <h2>Article types per year (stacked)<button type="button" class="info-btn" aria-label="More info" data-info="Articles per publication year, stacked by type. Only the 8 most common types are shown, so the bars can be slightly lower than the year&#x27;s true total.">i</button></h2>
           <canvas id="types-year-chart"></canvas>
         </div>
       </div>
@@ -211,7 +229,7 @@
         </select>
       </div>
       <div class="chart-box">
-        <h2>Top cited articles (CrossRef)</h2>
+        <h2>Top cited articles (CrossRef)<button type="button" class="info-btn" aria-label="More info" data-info="The most cited articles in your library, by CrossRef citation count. Counts only include citations between DOI-registered works, so they are usually lower than Google Scholar&#x27;s (see README).">i</button></h2>
         <canvas id="citations-chart"></canvas>
       </div>
     </div>
@@ -234,11 +252,11 @@
       </div>
       <div class="chart-grid">
         <div class="chart-box">
-          <h2>Most productive authors (articles in DB)</h2>
+          <h2>Most productive authors (articles in DB)<button type="button" class="info-btn" aria-label="More info" data-info="Authors ranked by how many articles in your library they appear on, as any author, not only first author. Names are matched exactly as written, so &#x27;Smith, J.&#x27; and &#x27;Smith, J.A.&#x27; count as different people. This reflects your library, not their total output. Papers with more than 20 authors are shown abbreviated in the table, but every author is counted here.">i</button></h2>
           <canvas id="auth-count-chart"></canvas>
         </div>
         <div class="chart-box">
-          <h2>Top authors by total citations</h2>
+          <h2>Top authors by total citations<button type="button" class="info-btn" aria-label="More info" data-info="Same authors, ranked by the sum of CrossRef citations of the articles they appear on. Each co-author gets the full count of every shared article (credit is not split), so many-author papers inflate everyone&#x27;s total. Papers with more than 20 authors are shown abbreviated in the table, but every author is counted here.">i</button></h2>
           <canvas id="auth-cit-chart"></canvas>
         </div>
       </div>
@@ -254,11 +272,11 @@
       </div>
       <div class="chart-grid">
         <div class="chart-box">
-          <h2>Avg citations by publication year</h2>
+          <h2>Avg citations by publication year<button type="button" class="info-btn" aria-label="More info" data-info="Average CrossRef citations of your library&#x27;s articles from each year. Articles with 0 or no citation data are left out of the average. Older papers have had more time to be cited, so recent years naturally look lower.">i</button></h2>
           <canvas id="age-avg-chart"></canvas>
         </div>
         <div class="chart-box">
-          <h2>Total citations by publication year</h2>
+          <h2>Total citations by publication year<button type="button" class="info-btn" aria-label="More info" data-info="Sum of CrossRef citations of your library&#x27;s articles from each year. A tall bar can mean many articles from that year rather than highly cited ones; compare with the average chart.">i</button></h2>
           <canvas id="age-total-chart"></canvas>
         </div>
       </div>
@@ -271,7 +289,7 @@
         <select id="yd-type-filter"><option value="">All types</option></select>
       </div>
       <div class="chart-box">
-        <h2>Articles per year</h2>
+        <h2>Articles per year<button type="button" class="info-btn" aria-label="More info" data-info="Number of articles in your library by publication year (not the year you added them). Optionally filter by type.">i</button></h2>
         <canvas id="year-dist-chart"></canvas>
       </div>
     </div>
@@ -344,9 +362,16 @@ const charts = {};
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const isDark = () => document.documentElement.getAttribute('data-theme') === 'dark';
+// Author names for counting and filtering: the complete list when the table shows an
+// abbreviated one ("First et al. (N authors)"), and never the "et al." text itself.
+function authorNames(a) {
+  return (a.authors_full || a.authors || "").split(";")
+    .map(x => x.trim().replace(/,?\s*et al\.?.*$/i, "").trim()).filter(Boolean);
+}
+
 function getKeywords(a) { return a.keywords ? a.keywords.split(';').map(k=>k.trim().toLowerCase()).filter(Boolean) : []; }
 function kwFreq() { const f={}; allArticles.forEach(a=>getKeywords(a).forEach(k=>{f[k]=(f[k]||0)+1;})); return f; }
-function validYear(y) { const n=parseInt(y); return n>1970 && n<=new Date().getFullYear()+2; }
+function validYear(y) { const n=parseInt(y); return n>=1800 && n<=new Date().getFullYear()+2; }
 function getYears() { return [...new Set(allArticles.map(a=>parseInt(a.year)).filter(validYear))].sort(); }
 function tickColor() { return isDark() ? '#aaa' : '#555'; }
 function gridColor() { return isDark() ? '#333' : '#eee'; }
@@ -565,8 +590,7 @@ function renderAuthors() {
   const authCount = {}, authCit = {};
   allArticles.forEach(a => {
     const cit = parseInt(a.citation_count)||0;
-    if (!a.authors) return;
-    a.authors.split(';').map(x=>x.trim()).filter(Boolean).forEach(au => {
+    authorNames(a).forEach(au => {
       authCount[au] = (authCount[au]||0)+1;
       authCit[au] = (authCit[au]||0)+cit;
     });
@@ -629,6 +653,38 @@ function renderYearDist() {
     { ...baseOptions(), plugins:{legend:{display:false}} }
   );
 }
+</script>
+<script>
+// ── Info (ⓘ) popover: click a .info-btn to read its data-info text ─────────────
+(function() {
+  const pop = document.createElement("div");
+  pop.id = "info-pop";
+  document.body.appendChild(pop);
+  let current = null;
+  function close() {
+    pop.classList.remove("open");
+    if (current) current.classList.remove("open");
+    current = null;
+  }
+  document.addEventListener("click", e => {
+    const btn = e.target.closest(".info-btn");
+    if (!btn) { if (!pop.contains(e.target)) close(); return; }
+    e.preventDefault();
+    if (current === btn) { close(); return; }
+    close();
+    current = btn;
+    btn.classList.add("open");
+    pop.textContent = btn.dataset.info;
+    pop.classList.add("open");
+    const r = btn.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + "px";
+    const below = r.bottom + 6;
+    pop.style.top = (below + pop.offsetHeight > window.innerHeight ? Math.max(8, r.top - 6 - pop.offsetHeight) : below) + "px";
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  window.addEventListener("resize", close);
+  window.addEventListener("scroll", close, true);
+})();
 </script>
 </body>
 </html>

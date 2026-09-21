@@ -272,6 +272,42 @@
     background: rgba(255,255,255,0.3);
   }
 
+  /* ── Column visibility menu (right-click on a header) ── */
+  #col-menu {
+    display: none;
+    position: fixed;
+    z-index: 1500;
+    min-width: 200px;
+    padding: 0.3rem;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    font-size: 0.85rem;
+    color: var(--text);
+  }
+  #col-menu.open { display: block; }
+  .col-menu-title {
+    padding: 0.35rem 0.6rem;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .col-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 0.6rem;
+    border-radius: 5px;
+    cursor: pointer;
+  }
+  .col-menu-item:hover { background: var(--row-hover); }
+  .col-menu-item.disabled { opacity: 0.45; cursor: default; }
+  .col-menu-item.disabled:hover { background: none; }
+  .col-menu-check { width: 1em; text-align: center; }
+  .col-menu-sep { height: 1px; margin: 0.3rem 0; background: var(--border); }
+
   tbody tr {
     border-bottom: 1px solid var(--border-soft);
     cursor: pointer;
@@ -288,9 +324,10 @@
 
   td.authors  { color: var(--text); font-weight: 500; }
   td.year     { white-space: nowrap; color: var(--text-muted); text-align: center; }
+  td.pubdate  { white-space: nowrap; color: var(--text-muted); text-align: center; font-size: 0.82rem; }
   td.title    { font-style: italic; }
   td.journal  { color: var(--text-muted); }
-  td.type     { white-space: nowrap; font-size: 0.78rem; color: var(--text-muted); }
+  td.type     { font-size: 0.78rem; color: var(--text-muted); }
   td.keywords { font-size: 0.78rem; color: var(--text-light); }
   td.doi      { font-size: 0.75rem; color: var(--text-light); }
   td.doi a    { color: var(--text-muted); text-decoration: none; }
@@ -892,6 +929,7 @@
       <col style="width:75px">
       <col style="width:140px">
       <col style="width:55px">
+      <col style="width:85px">
       <col style="width:200px">
       <col style="width:130px">
       <col style="width:100px">
@@ -904,6 +942,7 @@
         <th>Labels</th>
         <th data-col="authors">Authors<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="year">Year<span class="sort-arrow"></span><div class="resize-handle"></div></th>
+        <th data-col="publication_date">Published<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="title">Title<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="journal">Journal<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="article_type">Type<span class="sort-arrow"></span><div class="resize-handle"></div></th>
@@ -1231,8 +1270,7 @@ function buildAuthorList(query) {
   if (!query) { list.classList.remove("open"); return; }
   const freq = {};
   allArticles.forEach(a => {
-    if (!a.authors) return;
-    a.authors.split(";").map(x=>x.trim()).filter(Boolean).forEach(au => {
+    authorNames(a).forEach(au => {
       if (au.toLowerCase().includes(query.toLowerCase())) freq[au] = (freq[au]||0)+1;
     });
   });
@@ -1269,8 +1307,7 @@ function getFiltered() {
     if (journal  && a.journal      !== journal)            return false;
     if (type     && a.article_type !== type)               return false;
     if (selectedAuthor) {
-      const authors = a.authors ? a.authors.split(";").map(x=>x.trim()) : [];
-      if (!authors.includes(selectedAuthor)) return false;
+      if (!authorNames(a).includes(selectedAuthor)) return false;
     }
     if (selectedKws.size > 0) {
       const kws = new Set(getKeywords(a));
@@ -1350,7 +1387,6 @@ function renderCards(articles) {
       <div class="card-footer">
         ${doi ? `<a href="https://doi.org/${esc(doi)}" target="_blank" onclick="event.stopPropagation()">DOI ↗</a>` : ""}
         <a href="../${encodeURIComponent(a.filename)}" target="_blank" onclick="event.stopPropagation()">PDF ↗</a>
-        <a href="network.html" onclick="event.stopPropagation();sessionStorage.setItem('focus_file','${esc(a.filename)}')">Network ↗</a>
       </div>`;
     card.addEventListener("click", () => openArticleModal(a));
     wrap.appendChild(card);
@@ -1402,6 +1438,7 @@ function renderTable(articles) {
       <td class="labels">${labelsCellHTML(a.filename)}</td>
       <td class="authors">${esc(a.authors)}</td>
       <td class="year">${esc(a.year)}</td>
+      <td class="pubdate">${esc(a.publication_date) || "—"}</td>
       <td class="title">${esc(a.title)}</td>
       <td class="journal">${esc(a.journal)}</td>
       <td class="type">${esc(a.article_type)}</td>
@@ -1499,6 +1536,10 @@ function formatUpdateSummary(reports) {
       for (const f of r.failures) lines.push(`   ✗ ${f.filename} — ${f.reason}`);
     } else if (r.step === 'enrich_citations') {
       lines.push(`\n🔗 Citations — ${r.enriched} enriched, ${r.no_doi.length} without DOI, ${r.failed} errors`);
+      if (r.doi_recovered && r.doi_recovered.length) {
+        lines.push(`   ✓ ${r.doi_recovered.length} DOI recovered by title search: ${r.doi_recovered.map(d => `${d.filename} → ${d.doi}`).join(', ')}`);
+      }
+      if (r.doi_candidates) lines.push(`   ℹ ${r.doi_candidates} possible DOI match(es) saved in doi_candidates.json for manual review`);
       if (r.no_doi.length) lines.push(`   ⚠ No DOI found: ${r.no_doi.join(', ')}`);
       for (const f of r.failures) lines.push(`   ✗ ${f.filename} — ${f.reason}`);
     } else if (r.step === 'build_fulltext_index') {
@@ -1645,6 +1686,13 @@ function closePDF() {
     window.litMind.closePDF();
     document.getElementById('close-pdf-btn').style.display = 'none';
   }
+}
+
+// Author names for counting and filtering: the complete list when the table shows an
+// abbreviated one ("First et al. (N authors)"), and never the "et al." text itself.
+function authorNames(a) {
+  return (a.authors_full || a.authors || "").split(";")
+    .map(x => x.trim().replace(/,?\s*et al\.?.*$/i, "").trim()).filter(Boolean);
 }
 
 function esc(str) {
@@ -1794,6 +1842,91 @@ document.getElementById("view-toggle").addEventListener("click", () => {
     document.body.style.userSelect = "";
     col = null;
   });
+})();
+
+// ── Column visibility: right-click a header to show/hide columns ─────────────
+(function() {
+  const STORAGE_KEY = "litmind_hidden_columns";
+  const ths = [...document.querySelectorAll("thead th")];
+  const cols = ths.map((th, i) => ({
+    key: th.dataset.col || "labels",
+    label: th.firstChild.textContent.trim(),
+    index: i + 1,
+  }));
+
+  const HIDDEN_BY_DEFAULT = ["publication_date"];
+  let hidden = new Set(HIDDEN_BY_DEFAULT);
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored !== null) hidden = new Set(JSON.parse(stored) || []);
+  } catch {}
+  hidden = new Set([...hidden].filter(k => cols.some(c => c.key === k)));
+  // A column the user has never seen before starts hidden (once), even if they saved a choice earlier.
+  const SEEN_KEY = "litmind_seen_columns";
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem(SEEN_KEY)) || []; } catch {}
+  HIDDEN_BY_DEFAULT.filter(k => !seen.includes(k) && cols.some(c => c.key === k)).forEach(k => hidden.add(k));
+
+  const style = document.createElement("style");
+  document.head.appendChild(style);
+  function apply() {
+    style.textContent = cols.filter(c => hidden.has(c.key)).map(c =>
+      `colgroup col:nth-child(${c.index}), thead th:nth-child(${c.index}), tbody td:nth-child(${c.index}) { display: none; }`
+    ).join("\n");
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...hidden]));
+      localStorage.setItem(SEEN_KEY, JSON.stringify(cols.map(c => c.key)));
+    } catch {}
+  }
+
+  const menu = document.createElement("div");
+  menu.id = "col-menu";
+  document.body.appendChild(menu);
+
+  function renderMenu() {
+    const visibleCount = cols.length - hidden.size;
+    menu.innerHTML = `<div class="col-menu-title">Columns</div>` + cols.map(c => {
+      const isVisible = !hidden.has(c.key);
+      const locked = isVisible && visibleCount === 1;
+      return `<div class="col-menu-item${locked ? " disabled" : ""}" data-key="${c.key}">
+        <span class="col-menu-check">${isVisible ? "✓" : ""}</span><span>${esc(c.label)}</span></div>`;
+    }).join("") + `<div class="col-menu-sep"></div>
+      <div class="col-menu-item${hidden.size ? "" : " disabled"}" data-action="show-all">
+        <span class="col-menu-check"></span><span>Show all columns</span></div>`;
+  }
+
+  function closeMenu() { menu.classList.remove("open"); }
+
+  function openMenu(x, y) {
+    renderMenu();
+    menu.classList.add("open");
+    menu.style.left = Math.max(8, Math.min(x, window.innerWidth  - menu.offsetWidth  - 8)) + "px";
+    menu.style.top  = Math.max(8, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + "px";
+  }
+
+  menu.addEventListener("click", e => {
+    const item = e.target.closest(".col-menu-item");
+    if (!item || item.classList.contains("disabled")) return;
+    if (item.dataset.action === "show-all") hidden.clear();
+    else if (hidden.has(item.dataset.key)) hidden.delete(item.dataset.key);
+    else hidden.add(item.dataset.key);
+    apply();
+    renderMenu();
+  });
+
+  ths.forEach(th => {
+    th.title = th.dataset.col ? "Click to sort · Right-click to show or hide columns" : "Right-click to show or hide columns";
+    th.addEventListener("contextmenu", e => {
+      e.preventDefault();
+      openMenu(e.clientX, e.clientY);
+    });
+  });
+
+  document.addEventListener("mousedown", e => { if (!menu.contains(e.target)) closeMenu(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
+  window.addEventListener("resize", closeMenu);
+  window.addEventListener("blur", closeMenu);
+  apply();
 })();
 
 // Column sorting

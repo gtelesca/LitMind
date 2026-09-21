@@ -16,6 +16,7 @@ Literature_database/full_text_index.json
 Literature_database/processed_log.json
 Literature_database/failed_log.json
 Literature_database/citations_log.json
+Literature_database/doi_candidates.json
 *.pdf
 
 # Python

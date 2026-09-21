@@ -34,7 +34,18 @@ running locally, offline-capable once your library is indexed.
 
 **About cost:** the API is pay-as-you-go, billed by usage, not a flat subscription. There's a free tier, but it's rate-limited and easy to hit if you're processing many articles at once. For reference, processing a personal library of ~1,700 articles (metadata + summaries for each, plus ongoing Assistant chat use) cost around **€17 over 90 days** of fairly intensive use. Light, occasional use (browsing + a few Assistant questions, no bulk updates) costs a lot less. Check current pricing at [ai.google.dev/pricing](https://ai.google.dev/pricing) and keep an eye on usage in the [Google AI Studio](https://aistudio.google.com/) dashboard if you're cost-conscious.
 
-## What's new in v1.1
+## What's new
+
+### v1.1.2
+
+- **Show or hide table columns** with a right-click on any column header, including an optional **Published** date column (year-month, from CrossRef).
+- **Automatic DOI recovery:** articles without a DOI are looked up on CrossRef by title and author; uncertain matches are saved for you to review.
+- **Long author lists:** articles with more than 20 authors show as "First author et al. (N authors)", but every author is still found by the author search and counted in the charts and the network.
+- **Libraries** can be shown as a table as well as cards.
+- **ⓘ explanations** on every Analytics chart and on the Network controls.
+- Fixes: malformed AI replies are retried, the "Type" column wraps, and a few reporting details. See the [changelog](CHANGELOG.md).
+
+### v1.1
 
 - **Libraries** — a new tab for organizing your collection: quick tags (My publications, Read, Favorite) plus custom collections you build around a topic.
 - Icons for every tag are always visible right in the Review table, and update live as you toggle them.
@@ -80,6 +91,11 @@ Search and filter your collection by title, author, keyword, year, journal, or a
 - A **DOI** link that opens the publisher's page.
 - An **Open PDF** button that opens the source file directly inside LitMind, no need to go hunting for it in Finder.
 
+Right-click any column header to show or hide columns (for example the optional **Published** date). Articles with more than 20 authors appear as "First author et al. (N authors)"; the full list is still used when you search by author, and in the charts and the network.
+
+### Libraries
+Group articles into your own collections, plus three quick tags (**My publications**, **Read**, **Favorite**) you can toggle right from the Review table. Show the libraries as cards or as a table.
+
 ### Assistant
 Ask questions about your literature in plain language. The assistant answers with citations back to the source articles, and works in two modes:
 
@@ -120,13 +136,13 @@ churches: Identifying effective messaging frames using Moral Foundations Theory
 ```
 
 ### Network
-Visualizes your library as a graph — co-authorship, citation links, or shared keywords — so you can spot clusters and connections that aren't obvious from a table.
+Visualizes your library as a graph — co-authorship, citation links, or shared keywords — so you can spot clusters and connections that aren't obvious from a table. Click the ⓘ next to the modes and controls for a short explanation of what they show.
 
 ### Analytics
-An 8-section dashboard (publication trends over time, top journals, article types, keyword frequency, and more) built with Chart.js.
+An 8-section dashboard (publication trends over time, top journals, article types, keyword frequency, and more) built with Chart.js. Click the ⓘ next to each chart for what it shows and how it is computed.
 
 ### Update Library
-Runs a 4-step pipeline: process new PDFs with Gemini → check for duplicates (DOI/title matching, asks before merging) → fetch citation counts from CrossRef → rebuild the full-text search index. Choose **Fast** (only new articles) or **Full** (refresh citation counts for everything). You can cancel mid-run, and a summary report tells you what succeeded, what failed, and why.
+Runs a 4-step pipeline: process new PDFs with Gemini → check for duplicates (DOI/title matching; LitMind lists them and lets you continue or abort, it does not merge anything) → fetch citation counts and publication dates from CrossRef, looking up a missing DOI by title and author → rebuild the full-text search index. Choose **Fast** (only new articles) or **Full** (refresh citation counts for everything). You can cancel mid-run, and a summary report tells you what succeeded, what failed, and why.
 
 ## How article summaries are generated
 
@@ -177,6 +193,14 @@ Rules:
 ```
 
 This prompt is tuned for hypothesis-driven empirical studies — the kind typical of social psychology and, more broadly, quantitative social science. If your field doesn't fit that mold (e.g. the four fixed sections `theoretical_frameworks`, `objectives_hypotheses`, `methodology_findings`, `discussion_limitations` don't map well onto your papers), you're free to edit it: `process_articles.py` is a plain, editable Python script living inside your library's `Literature_database` folder, not something baked into the app. Open it in any text editor, change the prompt text to fit your discipline, save, and the next **Update Library** run will use your version.
+
+## About citation counts
+
+The "Cited by" numbers come from [CrossRef](https://www.crossref.org/), not Google Scholar, so they are usually **lower** than what you'd see on Scholar. For example, a classic 1959 study can show around 700 citations on CrossRef and around 2,500 on Google Scholar.
+
+The two count different things. CrossRef only counts citations between works that are registered with a DOI and whose publishers deposited their reference lists. That makes it a narrower but cleaner signal: formally tracked citations between published, DOI-registered work. Google Scholar crawls the open web, so it also picks up books, theses, conference papers and other grey literature. Neither number is wrong; they are different definitions of "citation".
+
+LitMind uses CrossRef because it has a free, open API. Google Scholar has no public API, so using it would mean unofficial scraping or a paid service. Older papers may also show no reference list at all, because their publishers never deposited one.
 
 ## Notes on syncing across machines
 

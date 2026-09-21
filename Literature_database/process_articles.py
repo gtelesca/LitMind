@@ -23,6 +23,7 @@ FAILED_LOG = DB_FOLDER + "/failed_log.json"
 BATCH_SIZE = 100
 BATCH_PAUSE_SECONDS = 60
 MAX_RETRIES = 5
+MAX_LISTED_AUTHORS = 20   # APA 7 lists up to 20 authors; beyond that the table shows "First et al. (N authors)"
 RETRY_WAIT_SECONDS = 15
 TEST_MODE = False
 TEST_LIMIT = 3         # number of articles to process in test mode
@@ -73,10 +74,10 @@ Rules:
 - Do not use emojis"""
 
 CSV_COLUMNS = [
-    "filename", "title", "authors", "year", "journal", "article_type",
+    "filename", "title", "authors", "authors_full", "year", "journal", "article_type",
     "keywords", "abstract", "theoretical_frameworks",
     "objectives_hypotheses", "methodology_findings", "discussion_limitations",
-    "doi", "citation_count", "references", "apa_reference",
+    "doi", "citation_count", "references", "publication_date", "apa_reference",
 ]
 
 
@@ -99,9 +100,48 @@ def ensure_csv_header(path: str) -> None:
             writer.writeheader()
 
 
+def ensure_csv_columns(path: str) -> None:
+    """Add any CSV_COLUMNS missing from an existing file (libraries created before a column existed)."""
+    header = csv_header(path)
+    if not header or all(c in header for c in CSV_COLUMNS):
+        return
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    for col in CSV_COLUMNS:
+        if col in header:
+            continue
+        i = CSV_COLUMNS.index(col)
+        prev = next((c for c in reversed(CSV_COLUMNS[:i]) if c in header), None)
+        header.insert(header.index(prev) + 1 if prev else 0, col)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=header, restval="")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def apply_author_rule(row: dict) -> None:
+    """Display list in `authors`; complete list in `authors_full` (only when the display list is abbreviated)."""
+    names = [a.strip() for a in (row.get("authors") or "").split(";") if a.strip()]
+    if len(names) > MAX_LISTED_AUTHORS:
+        row["authors_full"] = "; ".join(names)
+        row["authors"] = f"{names[0]} et al. ({len(names)} authors)"
+    else:
+        row["authors_full"] = ""
+
+
+def csv_header(path: str):
+    try:
+        with open(path, newline="", encoding="utf-8") as f:
+            return next(csv.reader(f), None) or None
+    except FileNotFoundError:
+        return None
+
+
 def append_csv_row(path: str, row: dict) -> None:
+    # Follow the header already in the file, so a library whose columns differ from
+    # CSV_COLUMNS (e.g. created before a column was added) never gets misaligned rows.
     with open(path, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=CSV_COLUMNS)
+        writer = csv.DictWriter(f, fieldnames=csv_header(path) or CSV_COLUMNS, restval="", extrasaction="ignore")
         writer.writerow(row)
 
 
@@ -130,7 +170,7 @@ def call_api_with_retry(client: genai.Client, pdf_path: str, filename: str) -> d
                 model=MODEL,
                 contents=[
                     types.Part.from_bytes(data=pdf_bytes, mime_type="application/pdf"),
-                    "Please analyze this scientific article and return the structured JSON summary. For multi-lab studies with many authors, summarize the authors as the first author et al. followed by the total number of authors in parentheses.",
+                    "Please analyze this scientific article and return the structured JSON summary. List every author individually, even for multi-lab studies with many authors.",
                 ],
                 config=types.GenerateContentConfig(
                     system_instruction=SYSTEM_PROMPT,
@@ -154,6 +194,12 @@ def call_api_with_retry(client: genai.Client, pdf_path: str, filename: str) -> d
             return json.loads(raw)
 
         except Exception as e:
+            # Model output is non-deterministic: a malformed-JSON reply usually parses on a second try.
+            if isinstance(e, json.JSONDecodeError):
+                if attempt < MAX_RETRIES:
+                    print(f"  [JSON] Malformed response on attempt {attempt}/{MAX_RETRIES} for {filename}. Retrying…")
+                    continue
+                raise ValueError(f"JSON parse error: {e}") from e
             msg = str(e)
             is_rate_limit = "429" in msg or "503" in msg or "quota" in msg.lower() or "rate" in msg.lower() or "unavailable" in msg.lower()
             if is_rate_limit:
@@ -162,8 +208,6 @@ def call_api_with_retry(client: genai.Client, pdf_path: str, filename: str) -> d
                 if attempt < MAX_RETRIES:
                     time.sleep(RETRY_WAIT_SECONDS)
                     continue
-            if isinstance(e, json.JSONDecodeError):
-                raise ValueError(f"JSON parse error: {e}") from e
             raise
 
 
@@ -179,6 +223,7 @@ def process_pdf(client: genai.Client, pdf_path: Path,
         row = {"filename": filename}
         for col in CSV_COLUMNS[1:]:
             row[col] = data.get(col, "")
+        apply_author_rule(row)
 
         # Guard against duplicate rows: if a previous run crashed between
         # writing the CSV row and saving the log, the file would otherwise
@@ -228,6 +273,7 @@ def main() -> None:
         candidates = [p for p in all_pdfs if not p.name.startswith("0_")][:TEST_LIMIT]
         output_csv = TEST_CSV
         ensure_csv_header(output_csv)
+        ensure_csv_columns(output_csv)
         ok_count = 0
         for pdf_path in candidates:
             if process_pdf(client, pdf_path, {}, {}, output_csv=output_csv, dry_logs=True):
@@ -246,6 +292,7 @@ def main() -> None:
     print(f"Skipping {skipped} already processed. Will process {len(to_process)} file(s).")
 
     ensure_csv_header(OUTPUT_CSV)
+    ensure_csv_columns(OUTPUT_CSV)
     existing_filenames = load_csv_filenames(OUTPUT_CSV)
 
     success_count = 0

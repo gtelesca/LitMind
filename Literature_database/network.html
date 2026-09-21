@@ -232,6 +232,7 @@
     height: 100%;
   }
 
+  .check-row { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.6rem; font-size: 0.72rem; color: var(--text-muted); cursor: pointer; }
   #network-stats {
     position: absolute;
     top: 0.8rem;
@@ -356,6 +357,24 @@
     font-size: 0.9rem;
     color: var(--text-muted);
   }
+
+  /* ── Info (ⓘ) buttons and popover ── */
+  .info-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 16px; height: 16px; margin-left: 0.45rem; padding: 0;
+    border: 1px solid var(--text-light); border-radius: 50%;
+    background: none; color: var(--text-muted);
+    font: italic 600 10px/1 Georgia, serif; text-transform: none; letter-spacing: 0;
+    cursor: pointer; vertical-align: middle;
+  }
+  .info-btn:hover, .info-btn.open { color: var(--text); border-color: var(--text-muted); }
+  #info-pop {
+    display: none; position: fixed; z-index: 3000; max-width: 300px;
+    padding: 0.7rem 0.85rem; background: var(--bg-surface); color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+    font-size: 0.8rem; font-weight: 400; line-height: 1.5; text-transform: none; letter-spacing: 0;
+  }
+  #info-pop.open { display: block; }
 </style>
 </head>
 <body>
@@ -381,16 +400,16 @@
   <div class="sidebar">
 
     <div class="sidebar-section">
-      <h2>Network type</h2>
+      <h2>Network type<button type="button" class="info-btn" id="mode-info" aria-label="More info" data-info="Each node is a keyword (bigger = in more articles). Two keywords are linked when they appear together in the same articles; a thicker line means more shared articles. Click a keyword or a link to see the articles behind it.">i</button></h2>
       <div class="mode-tabs">
-        <button class="mode-tab active" data-mode="keyword">Keywords</button>
-        <button class="mode-tab" data-mode="coauthor">Co-authors</button>
-        <button class="mode-tab" data-mode="citation">Citations</button>
+        <button class="mode-tab active" data-mode="keyword" data-mode-info="Each node is a keyword (bigger = in more articles). Two keywords are linked when they appear together in the same articles; a thicker line means more shared articles. Click a keyword or a link to see the articles behind it.">Keywords</button>
+        <button class="mode-tab" data-mode="coauthor" data-mode-info="Each node is an author (bigger = more articles in your library). Two authors are linked when they co-wrote papers in your library; thicker = more papers together. Names are matched as written, so spelling variants appear as separate nodes. Papers with more than 20 authors count for each author but draw no links unless you tick 'Include large collaborations'.">Co-authors</button>
+        <button class="mode-tab" data-mode="citation" data-mode-info="Each node is an article of your library; an arrow goes from the article that cites to the one that is cited. Only citations between articles in your library are shown, from CrossRef reference lists. Articles without a DOI or a reference list show no outgoing arrows, so this is a lower bound. Node size = times cited within your library.">Citations</button>
       </div>
     </div>
 
     <div class="sidebar-section" id="threshold-section">
-      <h2>Min. shared keywords</h2>
+      <h2>Min. shared articles<button type="button" class="info-btn" aria-label="More info" data-info="Draw a link only if two keywords appear together in at least this many articles. Raise it to see only the strongest associations.">i</button></h2>
       <div class="slider-row">
         <label>Threshold</label>
         <input type="range" id="threshold" min="1" max="5" value="2">
@@ -399,16 +418,17 @@
     </div>
 
     <div class="sidebar-section" id="coauthor-threshold-section" style="display:none">
-      <h2>Min. papers together</h2>
+      <h2>Min. papers together<button type="button" class="info-btn" aria-label="More info" data-info="Draw a link only between authors who co-wrote at least this many papers in your library.">i</button></h2>
       <div class="slider-row">
         <label>Threshold</label>
         <input type="range" id="coauthor-threshold" min="1" max="10" value="2">
         <span class="slider-val" id="coauthor-threshold-val">2</span>
       </div>
+      <label class="check-row"><input type="checkbox" id="include-large"> Include large collaborations (&gt;20 authors)<button type="button" class="info-btn" aria-label="More info" data-info="Papers with more than 20 authors count for every author but draw no collaboration links by default: one 200-author paper alone would add about 20,000 links. Tick this to draw them, and raise 'Min. papers together' to keep the graph readable.">i</button></label>
     </div>
 
     <div class="sidebar-section" id="kw-filter-section">
-      <h2>Select keywords</h2>
+      <h2>Select keywords<button type="button" class="info-btn" aria-label="More info" data-info="AND: only articles that contain all the selected keywords. OR: articles that contain any of them.">i</button></h2>
       <input type="search" class="sidebar-search" id="kw-search" placeholder="Search keywords…">
       <div style="display:flex;gap:0.4rem;margin-bottom:0.4rem">
         <button class="mode-tab active" id="logic-and" style="flex:1;font-size:0.7rem">AND</button>
@@ -422,7 +442,7 @@
 
     <!-- Co-author search (shown only in coauthor mode) -->
     <div class="sidebar-section" id="coauthor-filter-section" style="display:none">
-      <h2>Select authors</h2>
+      <h2>Select authors<button type="button" class="info-btn" aria-label="More info" data-info="AND: only papers by all the selected authors. OR: papers by any of them.">i</button></h2>
       <input type="search" class="sidebar-search" id="author-search" placeholder="Search author…">
       <div style="display:flex;gap:0.4rem;margin-bottom:0.4rem">
         <button class="mode-tab active" id="author-logic-and" style="flex:1;font-size:0.7rem">AND</button>
@@ -435,7 +455,7 @@
 
     <!-- Citation network controls -->
     <div class="sidebar-section" id="citation-section" style="display:none">
-      <h2>Min. citations within DB</h2>
+      <h2>Min. citations within DB<button type="button" class="info-btn" aria-label="More info" data-info="Show articles cited by at least this many other articles in your library, plus the articles that cite them.">i</button></h2>
       <div class="slider-row">
         <label>Threshold</label>
         <input type="range" id="citation-threshold" min="1" max="10" value="1">
@@ -443,7 +463,7 @@
       </div>
     </div>
     <div class="sidebar-section" id="citation-search-section" style="display:none">
-      <h2>Select articles</h2>
+      <h2>Select articles<button type="button" class="info-btn" aria-label="More info" data-info="Click an article to explore it. &#x27;→ Cites&#x27; shows the articles it cites; &#x27;← Cited by&#x27; shows the articles that cite it.">i</button></h2>
       <input type="search" class="sidebar-search" id="citation-search" placeholder="Search title or author…">
       <div style="display:flex;gap:0.4rem;margin-bottom:0.4rem">
         <button class="mode-tab" id="clear-citations" style="flex:1;font-size:0.7rem;color:#c06060">Reset view</button>
@@ -521,6 +541,13 @@ function parseCSV(text) {
     headers.forEach((h, idx) => { obj[h] = (r[idx] ?? "").trim(); });
     return obj;
   });
+}
+
+// Author names for counting and filtering: the complete list when the table shows an
+// abbreviated one ("First et al. (N authors)"), and never the "et al." text itself.
+function authorNames(a) {
+  return (a.authors_full || a.authors || "").split(";")
+    .map(x => x.trim().replace(/,?\s*et al\.?.*$/i, "").trim()).filter(Boolean);
 }
 
 function esc(s) {
@@ -618,8 +645,7 @@ document.getElementById("kw-search").addEventListener("input", e => buildKwList(
 function allAuthors() {
   const freq = {};
   allArticles.forEach(a => {
-    if (!a.authors) return;
-    a.authors.split(";").map(x => x.trim()).filter(Boolean).forEach(au => {
+    authorNames(a).forEach(au => {
       freq[au] = (freq[au] || 0) + 1;
     });
   });
@@ -629,7 +655,7 @@ function allAuthors() {
 function getArticlesByAuthors() {
   if (selectedAuthors.size === 0) return [];
   return allArticles.filter(a => {
-    const aus = new Set(a.authors ? a.authors.split(";").map(x => x.trim()) : []);
+    const aus = new Set(authorNames(a));
     if (authorLogic === "and") return [...selectedAuthors].every(au => aus.has(au));
     else return [...selectedAuthors].some(au => aus.has(au));
   });
@@ -1016,13 +1042,14 @@ document.getElementById('clear-citations').addEventListener('click', () => {
 });
 
 // ── Build co-authorship network ───────────────────────────────────────────────
+const LARGE_COLLAB = 20;
 function buildCoauthorNetwork(threshold = 1) {
   const nodes = [], edges = [];
   const nodeMap = {};
   const pairs = {};
 
   function getAuthors(a) {
-    return a.authors ? a.authors.split(";").map(x => x.trim()).filter(Boolean) : [];
+    return authorNames(a);
   }
 
   allArticles.forEach(a => {
@@ -1035,6 +1062,8 @@ function buildCoauthorNetwork(threshold = 1) {
         nodes[nodeMap[au]].value++;
       }
     });
+    // Large collaborations still count for every author (node size), but draw no links by default.
+    if (authors.length > LARGE_COLLAB && !document.getElementById("include-large").checked) return;
     for (let i = 0; i < authors.length; i++) {
       for (let j = i+1; j < authors.length; j++) {
         const key = [authors[i], authors[j]].sort().join("|||");
@@ -1233,14 +1262,12 @@ function showMultiAuthorPanel() {
 }
 
 function showAuthorPanel(author) {
-  const articles = allArticles.filter(a =>
-    a.authors && a.authors.split(";").map(x=>x.trim()).includes(author)
-  );
+  const articles = allArticles.filter(a => authorNames(a).includes(author));
   openPanel(author);
   // Co-authors
   const coauthors = {};
   articles.forEach(a => {
-    a.authors.split(";").map(x=>x.trim()).forEach(au => {
+    authorNames(a).forEach(au => {
       if (au !== author) coauthors[au] = (coauthors[au]||0) + 1;
     });
   });
@@ -1314,6 +1341,7 @@ document.querySelectorAll(".mode-tab[data-mode]").forEach(tab => {
     document.querySelectorAll(".mode-tab[data-mode]").forEach(t => t.classList.remove("active"));
     tab.classList.add("active");
     currentMode = tab.dataset.mode;
+    document.getElementById("mode-info").dataset.info = tab.dataset.modeInfo;
     const isKw  = currentMode === "keyword";
     const isCo  = currentMode === "coauthor";
     const isCit = currentMode === "citation";
@@ -1332,6 +1360,10 @@ document.querySelectorAll(".mode-tab[data-mode]").forEach(tab => {
   });
 });
 
+document.getElementById("include-large").addEventListener("change", () => {
+  if (currentMode === "coauthor") buildNetwork();
+});
+
 document.getElementById("coauthor-threshold").addEventListener("input", e => {
   document.getElementById("coauthor-threshold-val").textContent = e.target.value;
   buildNetwork();
@@ -1340,6 +1372,38 @@ document.getElementById("coauthor-threshold").addEventListener("input", e => {
 document.getElementById("close-panel").addEventListener("click", () => {
   document.getElementById("detail-panel").classList.add("hidden");
 });
+</script>
+<script>
+// ── Info (ⓘ) popover: click a .info-btn to read its data-info text ─────────────
+(function() {
+  const pop = document.createElement("div");
+  pop.id = "info-pop";
+  document.body.appendChild(pop);
+  let current = null;
+  function close() {
+    pop.classList.remove("open");
+    if (current) current.classList.remove("open");
+    current = null;
+  }
+  document.addEventListener("click", e => {
+    const btn = e.target.closest(".info-btn");
+    if (!btn) { if (!pop.contains(e.target)) close(); return; }
+    e.preventDefault();
+    if (current === btn) { close(); return; }
+    close();
+    current = btn;
+    btn.classList.add("open");
+    pop.textContent = btn.dataset.info;
+    pop.classList.add("open");
+    const r = btn.getBoundingClientRect();
+    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + "px";
+    const below = r.bottom + 6;
+    pop.style.top = (below + pop.offsetHeight > window.innerHeight ? Math.max(8, r.top - 6 - pop.offsetHeight) : below) + "px";
+  });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+  window.addEventListener("resize", close);
+  window.addEventListener("scroll", close, true);
+})();
 </script>
 </body>
 </html>

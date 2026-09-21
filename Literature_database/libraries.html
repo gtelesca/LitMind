@@ -105,7 +105,8 @@
   .lib-header p { color: var(--text-muted); font-size: 0.88rem; margin-top: 0.2rem; }
 
   #new-lib-btn {
-    padding: 0.5rem 1.1rem;
+    height: 34px;
+    padding: 0 1.1rem;
     border: none;
     border-radius: 6px;
     background: #4caf7d;
@@ -117,9 +118,26 @@
   }
   #new-lib-btn:hover { opacity: 0.9; }
 
+  .lib-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; margin-left: 1rem; }
+  #new-lib-btn { white-space: nowrap; }
+  #view-toggle {
+    height: 34px;
+    padding: 0 0.9rem;
+    border: 1px solid var(--btn-border);
+    border-radius: 6px;
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    font-family: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  #view-toggle:hover { background: var(--btn-hover); color: var(--text); }
+
   .lib-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    grid-auto-rows: 176px;
     gap: 1rem;
   }
 
@@ -132,11 +150,43 @@
     cursor: pointer;
     transition: box-shadow 0.15s, border-color 0.15s;
     position: relative;
+    overflow: hidden;
   }
   .lib-card:hover { box-shadow: 0 3px 12px var(--shadow); border-color: var(--text-light); }
 
   .lib-card-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
-  .lib-card-label { font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 0.2rem; }
+  .lib-card-label {
+    font-size: 1rem; font-weight: 600; color: var(--text); margin-bottom: 0.2rem;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+
+  .lib-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px var(--shadow);
+  }
+  .lib-table th {
+    background: var(--bg-header);
+    color: #e8e8e8;
+    text-align: left;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding: 0.7rem 1rem;
+  }
+  .lib-table td { padding: 0.75rem 1rem; border-top: 1px solid var(--border); font-size: 0.9rem; vertical-align: middle; }
+  .lib-table tbody tr { cursor: pointer; }
+  .lib-table tbody tr:hover { background: var(--btn-hover); }
+  .lib-row-icon { width: 3rem; font-size: 1.3rem; text-align: center; }
+  .lib-row-label { font-weight: 600; overflow-wrap: anywhere; }
+  .lib-row-count, .lib-row-type { color: var(--text-muted); white-space: nowrap; }
+  .lib-row-actions { width: 5rem; text-align: right; white-space: nowrap; }
   .lib-card-count { font-size: 0.8rem; color: var(--text-muted); }
   .lib-card-system-tag {
     display: inline-block;
@@ -219,7 +269,10 @@
     <div>
       <p>Curated collections of articles — quick tags (My publications, Read, Favorite) plus any custom library you build around a topic.</p>
     </div>
-    <button id="new-lib-btn">+ New Library</button>
+    <div class="lib-header-actions">
+      <button id="view-toggle">☰ Table view</button>
+      <button id="new-lib-btn">+ New Library</button>
+    </div>
   </div>
 
   <div class="lib-grid" id="lib-grid"></div>
@@ -303,54 +356,108 @@ function esc(str) {
   return (str ?? "").toString().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 }
 
-function renderGrid() {
-  const grid = document.getElementById("lib-grid");
-  grid.innerHTML = "";
-  const entries = Object.entries(libraries);
-  document.getElementById("empty-state").style.display =
-    entries.filter(([,l]) => !l.system).length === 0 ? "none" : "none"; // system libs always shown, so keep hidden
+let tableView = false;
+try { tableView = localStorage.getItem("litmind_libraries_view") === "table"; } catch {}
 
-  // system libraries first, in a fixed order, then custom (alphabetical)
+function orderedLibraries() {
   const order = ["mine", "read", "favorite"];
   const system = order.filter(id => libraries[id]).map(id => [id, libraries[id]]);
-  const custom = entries.filter(([id, l]) => !l.system).sort((a,b) => a[1].label.localeCompare(b[1].label));
+  const custom = Object.entries(libraries)
+    .filter(([, l]) => !l.system)
+    .sort((a, b) => a[1].label.localeCompare(b[1].label));
+  return [...system, ...custom];
+}
 
-  [...system, ...custom].forEach(([id, lib]) => {
+function openLibrary(id) {
+  window.location.href = `literature_database.html?library=${encodeURIComponent(id)}`;
+}
+
+function articleCount(lib) {
+  return `${lib.files.length} article${lib.files.length !== 1 ? "s" : ""}`;
+}
+
+function actionsHTML(lib) {
+  return lib.system ? "" : `
+    <button class="lib-card-action-btn" data-action="rename" title="Rename">✎</button>
+    <button class="lib-card-action-btn" data-action="delete" title="Delete">🗑</button>`;
+}
+
+function bindActions(root, id, lib) {
+  const renameBtn = root.querySelector('[data-action="rename"]');
+  if (renameBtn) renameBtn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    const name = await textPrompt("Rename library:", lib.label);
+    if (!name || !name.trim()) return;
+    lib.label = name.trim();
+    persistLibraries();
+    renderGrid();
+  });
+  const deleteBtn = root.querySelector('[data-action="delete"]');
+  if (deleteBtn) deleteBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!confirm(`Delete library "${lib.label}"? This only removes the label — your articles and PDFs are untouched.`)) return;
+    delete libraries[id];
+    persistLibraries();
+    renderGrid();
+  });
+}
+
+function renderGrid() {
+  const wrap = document.getElementById("lib-grid");
+  wrap.innerHTML = "";
+  wrap.className = tableView ? "" : "lib-grid";
+  document.getElementById("view-toggle").textContent = tableView ? "⊞ Cards view" : "☰ Table view";
+  const list = orderedLibraries();
+
+  if (tableView) {
+    const table = document.createElement("table");
+    table.className = "lib-table";
+    table.innerHTML = `<thead><tr><th></th><th>Library</th><th>Articles</th><th>Type</th><th></th></tr></thead>`;
+    const tbody = document.createElement("tbody");
+    list.forEach(([id, lib]) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td class="lib-row-icon">${esc(lib.icon || "📁")}</td>
+        <td class="lib-row-label">${esc(lib.label)}</td>
+        <td class="lib-row-count">${articleCount(lib)}</td>
+        <td class="lib-row-type">${lib.system ? "Quick tag" : "Custom"}</td>
+        <td class="lib-row-actions">${actionsHTML(lib)}</td>`;
+      tr.addEventListener("click", (e) => {
+        if (e.target.closest(".lib-card-action-btn")) return;
+        openLibrary(id);
+      });
+      bindActions(tr, id, lib);
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    return;
+  }
+
+  list.forEach(([id, lib]) => {
     const card = document.createElement("div");
     card.className = "lib-card";
+    card.title = lib.label;
     card.innerHTML = `
-      ${!lib.system ? `<div class="lib-card-actions">
-        <button class="lib-card-action-btn" data-action="rename" title="Rename">✎</button>
-        <button class="lib-card-action-btn" data-action="delete" title="Delete">🗑</button>
-      </div>` : ""}
+      ${!lib.system ? `<div class="lib-card-actions">${actionsHTML(lib)}</div>` : ""}
       <div class="lib-card-icon">${esc(lib.icon || "📁")}</div>
       <div class="lib-card-label">${esc(lib.label)}</div>
-      <div class="lib-card-count">${lib.files.length} article${lib.files.length !== 1 ? "s" : ""}</div>
+      <div class="lib-card-count">${articleCount(lib)}</div>
       ${lib.system ? `<span class="lib-card-system-tag">Quick tag</span>` : ""}`;
     card.addEventListener("click", (e) => {
       if (e.target.closest(".lib-card-action-btn")) return;
-      window.location.href = `literature_database.html?library=${encodeURIComponent(id)}`;
+      openLibrary(id);
     });
-    const renameBtn = card.querySelector('[data-action="rename"]');
-    if (renameBtn) renameBtn.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      const name = await textPrompt("Rename library:", lib.label);
-      if (!name || !name.trim()) return;
-      lib.label = name.trim();
-      persistLibraries();
-      renderGrid();
-    });
-    const deleteBtn = card.querySelector('[data-action="delete"]');
-    if (deleteBtn) deleteBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (!confirm(`Delete library "${lib.label}"? This only removes the label — your articles and PDFs are untouched.`)) return;
-      delete libraries[id];
-      persistLibraries();
-      renderGrid();
-    });
-    grid.appendChild(card);
+    bindActions(card, id, lib);
+    wrap.appendChild(card);
   });
 }
+
+document.getElementById("view-toggle").addEventListener("click", () => {
+  tableView = !tableView;
+  try { localStorage.setItem("litmind_libraries_view", tableView ? "table" : "cards"); } catch {}
+  renderGrid();
+});
 
 document.getElementById("new-lib-btn").addEventListener("click", async () => {
   const name = await textPrompt("New library name:");
