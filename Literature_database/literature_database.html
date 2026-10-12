@@ -325,6 +325,7 @@
   td.authors  { color: var(--text); font-weight: 500; }
   td.year     { white-space: nowrap; color: var(--text-muted); text-align: center; }
   td.pubdate  { white-space: nowrap; color: var(--text-muted); text-align: center; font-size: 0.82rem; }
+  td.dateadded { white-space: nowrap; color: var(--text-muted); text-align: center; font-size: 0.82rem; }
   td.title    { font-style: italic; }
   td.journal  { color: var(--text-muted); }
   td.type     { font-size: 0.78rem; color: var(--text-muted); }
@@ -927,6 +928,7 @@
   <table id="main-table">
     <colgroup>
       <col style="width:75px">
+      <col style="width:85px">
       <col style="width:140px">
       <col style="width:55px">
       <col style="width:85px">
@@ -940,6 +942,7 @@
     <thead>
       <tr>
         <th>Labels</th>
+        <th data-col="date_added">Added<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="authors">Authors<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="year">Year<span class="sort-arrow"></span><div class="resize-handle"></div></th>
         <th data-col="publication_date">Published<span class="sort-arrow"></span><div class="resize-handle"></div></th>
@@ -1436,6 +1439,7 @@ function renderTable(articles) {
     tr.dataset.file = a.filename;
     tr.innerHTML = `
       <td class="labels">${labelsCellHTML(a.filename)}</td>
+      <td class="dateadded">${esc(a.date_added) || "—"}</td>
       <td class="authors">${esc(a.authors)}</td>
       <td class="year">${esc(a.year)}</td>
       <td class="pubdate">${esc(a.publication_date) || "—"}</td>
@@ -1854,7 +1858,7 @@ document.getElementById("view-toggle").addEventListener("click", () => {
     index: i + 1,
   }));
 
-  const HIDDEN_BY_DEFAULT = ["publication_date"];
+  const HIDDEN_BY_DEFAULT = ["publication_date", "date_added"];
   let hidden = new Set(HIDDEN_BY_DEFAULT);
   try {
     const stored = localStorage.getItem(STORAGE_KEY);

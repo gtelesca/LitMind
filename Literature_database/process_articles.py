@@ -4,6 +4,7 @@ import csv
 import json
 import os
 import time
+from datetime import date
 from pathlib import Path
 
 from google import genai
@@ -74,7 +75,7 @@ Rules:
 - Do not use emojis"""
 
 CSV_COLUMNS = [
-    "filename", "title", "authors", "authors_full", "year", "journal", "article_type",
+    "filename", "date_added", "title", "authors", "authors_full", "year", "journal", "article_type",
     "keywords", "abstract", "theoretical_frameworks",
     "objectives_hypotheses", "methodology_findings", "discussion_limitations",
     "doi", "citation_count", "references", "publication_date", "apa_reference",
@@ -223,6 +224,7 @@ def process_pdf(client: genai.Client, pdf_path: Path,
         row = {"filename": filename}
         for col in CSV_COLUMNS[1:]:
             row[col] = data.get(col, "")
+        row["date_added"] = date.today().isoformat()
         apply_author_rule(row)
 
         # Guard against duplicate rows: if a previous run crashed between

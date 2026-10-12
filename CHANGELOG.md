@@ -5,6 +5,7 @@
 ### Added
 - **Show or hide table columns** — right-click any column header in the Review table. Your choice is remembered.
 - **Published column** (optional, hidden by default) — the publication date as year-month, taken from CrossRef (online date first, then print). Filled by the citation step of **Update Library**; run a **Full** update once to fill it for articles you already have.
+- **Added column** (optional, hidden by default) — the date an article entered your library, recorded the moment **Update Library** first processes it. For articles already in your library before this version, it is filled once from the PDF file's creation date on disk, as the closest available approximation.
 - **Automatic DOI recovery** — for articles without a DOI, the citation step now searches CrossRef by title, first author and journal. Only safe matches are applied (the first author must match and the title must be near-identical); uncertain ones are saved in `doi_candidates.json` for manual review, and the update summary lists what was recovered. Articles already searched without success are not searched again, except in **Full** mode.
 - **Libraries: table view** next to the card view, and cards that are all the same size.
 - **ⓘ explanations** on every Analytics chart and on the Network modes and controls.

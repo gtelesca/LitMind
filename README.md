@@ -91,7 +91,7 @@ Search and filter your collection by title, author, keyword, year, journal, or a
 - A **DOI** link that opens the publisher's page.
 - An **Open PDF** button that opens the source file directly inside LitMind, no need to go hunting for it in Finder.
 
-Right-click any column header to show or hide columns (for example the optional **Published** date). Articles with more than 20 authors appear as "First author et al. (N authors)"; the full list is still used when you search by author, and in the charts and the network.
+Right-click any column header to show or hide columns (for example the optional **Published** date, or **Added** — when the article entered your library). Articles with more than 20 authors appear as "First author et al. (N authors)"; the full list is still used when you search by author, and in the charts and the network.
 
 ### Libraries
 Group articles into your own collections, plus three quick tags (**My publications**, **Read**, **Favorite**) you can toggle right from the Review table. Show the libraries as cards or as a table.
