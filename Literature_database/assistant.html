@@ -189,6 +189,8 @@
   }
   .msg.bot .bubble.loading { color: var(--text-muted); font-style: italic; }
   .msg.bot .bubble.error { color: #c0392b; }
+  .bot-heading { display: block; margin: 0.6em 0 0.2em; font-weight: 700; font-size: 1.02em; }
+  .bot-heading:first-child { margin-top: 0; }
 
   .article-link {
     display: inline-block;
@@ -504,6 +506,14 @@ fetch("literature_database.csv")
       addBotMessage("Hi! I've loaded " + allArticles.length + " articles from the database. What would you like to know?");
       saveSession();
     }
+    const reviewLibraryId = new URLSearchParams(window.location.search).get("lit_review");
+    // Guard via sessionStorage, not history.replaceState: rewriting the URL while a slow
+    // Gemini call is in flight was observed to trigger a stray reload on file:// paths
+    // with spaces (as in a real library folder), wiping the in-progress conversation.
+    if (reviewLibraryId && !sessionStorage.getItem("litReviewTriggered_" + reviewLibraryId)) {
+      try { sessionStorage.setItem("litReviewTriggered_" + reviewLibraryId, "1"); } catch {}
+      startLitReview(reviewLibraryId);
+    }
   })
   .catch(err => {
     console.error(err);
@@ -579,6 +589,7 @@ function renderBotText(text) {
     }
     // Escape, then apply minimal markdown formatting (bullets, bold, italics)
     let html = escapeHtml(part);
+    html = html.replace(/(^|\n)#{1,6}[ \t]+(.+)/g, '$1<span class="bot-heading">$2</span>');
     html = html.replace(/(^|\n)([ \t]*)[*-]\s+/g, "$1$2• ");
     html = html.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
     html = html.replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<i>$2</i>");
@@ -754,6 +765,127 @@ async function callGeminiDeep(question, filenames) {
   return res;
 }
 
+// ── Literature review of a whole library ─────────────────────────────────────
+const LIT_REVIEW_MAX_ARTICLES = 15;
+// Observed ratio in prototyping: ~3.5 chars/token for this kind of text, so this
+// targets the ~500k-token zone where every paper was still reliably cited —
+// above it the model started silently dropping some papers from the synthesis.
+const LIT_REVIEW_SAFE_CHARS = 1800000;
+
+let pendingLitReview = null;
+
+async function startLitReview(libraryId) {
+  if (!isElectron) {
+    addBotMessage("⚠ Generating a literature review requires the desktop app.", true);
+    return;
+  }
+  if (!geminiKey) {
+    pendingLitReview = libraryId;
+    keyPanel.classList.add("show");
+    return;
+  }
+
+  let libraries;
+  try {
+    libraries = await window.litMind.getLibraries();
+  } catch (e) {
+    addBotMessage("⚠ Couldn't load libraries: " + e.message, true);
+    return;
+  }
+  const lib = libraries && libraries[libraryId];
+  if (!lib) {
+    addBotMessage("⚠ That library no longer exists.", true);
+    return;
+  }
+  const files = lib.files || [];
+  addUserMessage(`Generate a literature review for "${lib.label}" (${files.length} article${files.length !== 1 ? "s" : ""}).`);
+  saveSession();
+
+  if (files.length === 0) {
+    addBotMessage(`"${lib.label}" has no articles yet — add some first.`, true);
+    return;
+  }
+  if (files.length > LIT_REVIEW_MAX_ARTICLES) {
+    addBotMessage(
+      `⚠ "${lib.label}" has ${files.length} articles — literature review generation works best up to ${LIT_REVIEW_MAX_ARTICLES}. ` +
+      `Beyond that, Gemini can start silently leaving some papers out of the synthesis. Try a smaller library, or a custom one built around a narrower topic.`,
+      true
+    );
+    return;
+  }
+
+  const loadingEl = addLoadingMessage();
+  const loadingBubble = loadingEl.querySelector(".bubble");
+  loadingBubble.textContent = `Reading full text of ${files.length} article${files.length !== 1 ? "s" : ""}…`;
+
+  const result = await callGeminiLitReview(lib.label, files);
+  loadingEl.remove();
+
+  if (result.error) {
+    addBotMessage("⚠ " + result.error, true);
+  } else {
+    if (result._reviewInfo) {
+      const { papers, totalChars } = result._reviewInfo;
+      const mb = (totalChars / 1_000_000).toFixed(2);
+      addBotMessage(`📚 Synthesized **${papers}** paper${papers > 1 ? "s" : ""} (${mb} M chars of full text).`, false, false);
+    }
+    addBotMessage(result.text);
+    history.push({ role: "model", parts: [{ text: result.text }] });
+  }
+  saveSession();
+}
+
+async function callGeminiLitReview(libraryLabel, filenames) {
+  const texts = await window.litMind.getFullText(filenames);
+  const available = Object.keys(texts);
+  if (!available.length) return { error: "No full text available for these articles. Run Update Library first." };
+
+  const paperBlocks = [];
+  let totalChars = 0;
+  for (const fname of available) {
+    const art = articlesByFile[fname.toLowerCase()];
+    const title = art ? art.title : fname;
+    const authors = art ? art.authors : "";
+    const year = art ? art.year : "";
+    const body = texts[fname];  // full text, not truncated — truncating measurably hurt synthesis quality in testing
+    paperBlocks.push(`### [[${fname}]] — ${title} (${authors}, ${year})
+${body}`);
+    totalChars += body.length;
+  }
+
+  if (totalChars > LIT_REVIEW_SAFE_CHARS) {
+    return { error: `"${libraryLabel}"'s combined full text is unusually large for reliable synthesis, even at ${available.length} articles — try a smaller or narrower library.` };
+  }
+
+  const context = paperBlocks.join("\n\n---\n\n");
+  const prompt = `Write a literature review synthesizing the following ${available.length} articles.
+
+${context}`;
+  const reviewInstruction =
+    "You are a research assistant writing a literature review section for an academic audience. " +
+    "You are given the full text of every article in a curated collection. Write a cohesive, " +
+    "thematically organized literature review synthesizing ALL of them together — not a " +
+    "paper-by-paper summary. Identify common themes, points of agreement and disagreement, " +
+    "methodological patterns, and gaps or open questions across the set. " +
+    "Cite every article you draw on using [[filename.pdf]] notation inline, e.g. research shows X [[smith2020.pdf]]. " +
+    "When a claim is supported by more than one article, repeat the full [[filename.pdf]] tag for each one " +
+    "separately — e.g. [[a.pdf]] [[b.pdf]] — never combine several filenames inside one pair of brackets. " +
+    "Cite precisely: only attribute a claim to a paper that actually supports it. " +
+    "Write in formal academic prose, organized into a few thematic subsections with short headers. " +
+    "Do not include a references list — only inline [[filename.pdf]] citations.";
+
+  const res = await window.litMind.geminiChat({
+    apiKey: geminiKey,
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    systemInstruction: reviewInstruction,
+    // Full-text synthesis over up to 15 articles can take under a minute; match deep search's timeout.
+    timeoutMs: 180000,
+  });
+
+  if (!res.error) res._reviewInfo = { papers: paperBlocks.length, totalChars };
+  return res;
+}
+
 // ── Send flow ─────────────────────────────────────────────────────────────────
 async function sendMessage() {
   const text = chatInput.value.trim();
@@ -849,7 +981,13 @@ document.getElementById("key-save").addEventListener("click", () => {
     geminiKey = v;
     localStorage.setItem("gt_gemini_key", v);
     keyPanel.classList.remove("show");
-    if (chatInput.value.trim()) sendMessage();
+    if (pendingLitReview) {
+      const id = pendingLitReview;
+      pendingLitReview = null;
+      startLitReview(id);
+    } else if (chatInput.value.trim()) {
+      sendMessage();
+    }
   }
 });
 keyInput.addEventListener("keydown", e => {

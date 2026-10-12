@@ -377,12 +377,19 @@ function articleCount(lib) {
 }
 
 function actionsHTML(lib) {
-  return lib.system ? "" : `
+  const review = `<button class="lib-card-action-btn" data-action="review" title="Generate literature review">📝</button>`;
+  const custom = lib.system ? "" : `
     <button class="lib-card-action-btn" data-action="rename" title="Rename">✎</button>
     <button class="lib-card-action-btn" data-action="delete" title="Delete">🗑</button>`;
+  return review + custom;
 }
 
 function bindActions(root, id, lib) {
+  const reviewBtn = root.querySelector('[data-action="review"]');
+  if (reviewBtn) reviewBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    window.location.href = `assistant.html?lit_review=${encodeURIComponent(id)}`;
+  });
   const renameBtn = root.querySelector('[data-action="rename"]');
   if (renameBtn) renameBtn.addEventListener("click", async (e) => {
     e.stopPropagation();
@@ -439,7 +446,7 @@ function renderGrid() {
     card.className = "lib-card";
     card.title = lib.label;
     card.innerHTML = `
-      ${!lib.system ? `<div class="lib-card-actions">${actionsHTML(lib)}</div>` : ""}
+      <div class="lib-card-actions">${actionsHTML(lib)}</div>
       <div class="lib-card-icon">${esc(lib.icon || "📁")}</div>
       <div class="lib-card-label">${esc(lib.label)}</div>
       <div class="lib-card-count">${articleCount(lib)}</div>

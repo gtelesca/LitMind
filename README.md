@@ -41,7 +41,7 @@ running locally, offline-capable once your library is indexed.
 - **Show or hide table columns** with a right-click on any column header, including an optional **Published** date column (year-month, from CrossRef).
 - **Automatic DOI recovery:** articles without a DOI are looked up on CrossRef by title and author; uncertain matches are saved for you to review.
 - **Long author lists:** articles with more than 20 authors show as "First author et al. (N authors)", but every author is still found by the author search and counted in the charts and the network.
-- **Libraries** can be shown as a table as well as cards.
+- **Libraries** can be shown as a table as well as cards, and have a new 📝 action to generate a full literature review across every article in them (see [Libraries](#libraries) below).
 - **ⓘ explanations** on every Analytics chart and on the Network controls.
 - Fixes: malformed AI replies are retried, the "Type" column wraps, and a few reporting details. See the [changelog](CHANGELOG.md).
 
@@ -95,6 +95,8 @@ Right-click any column header to show or hide columns (for example the optional 
 
 ### Libraries
 Group articles into your own collections, plus three quick tags (**My publications**, **Read**, **Favorite**) you can toggle right from the Review table. Show the libraries as cards or as a table.
+
+Click the 📝 icon on any library to have the Assistant write a literature review synthesizing every article in it — not a paper-by-paper summary, but a thematically organized review with inline citations, in the same chat you'd use to ask questions. Works up to 15 articles; a larger library will ask you to pick a smaller or more focused one instead.
 
 ### Assistant
 Ask questions about your literature in plain language. The assistant answers with citations back to the source articles, and works in two modes:

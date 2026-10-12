@@ -11,6 +11,7 @@
 - **ⓘ explanations** on every Analytics chart and on the Network modes and controls.
 - **Large collaborations** — articles with more than 20 authors (the APA 7 limit) now show as "First author et al. (N authors)" in the table. The complete list is kept in a new `authors_full` column and is used for the author search, the Analytics author charts and the co-author network, so an author is always a real name, never "et al.". In the co-author network these articles count for each author but draw no links, unless you tick **Include large collaborations**.
 - README: a section explaining why citation counts (CrossRef) are lower than Google Scholar's.
+- **Literature review generation for a library** — click the 📝 icon on any library (Libraries page) to have the Assistant write a synthesized, thematically organized literature review across every article in it, with inline citations. Works up to 15 articles; above that, Gemini can start silently leaving some papers out of the synthesis, so larger libraries show a message suggesting a smaller or narrower one instead. The whole full text of every article is sent (no per-paper truncation), typically taking 10-50 seconds depending on size.
 
 ### Changed
 - The rule for abbreviating long author lists now lives in code instead of the AI prompt. The old prompt contradicted itself ("never use et al." vs "abbreviate multi-lab papers") and gave inconsistent results, including abbreviations on articles with only 6 authors.
