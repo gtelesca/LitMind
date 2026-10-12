@@ -36,7 +36,7 @@ running locally, offline-capable once your library is indexed.
 
 ## What's new
 
-### v1.1.2
+### v1.1.3
 
 - **Show or hide table columns** with a right-click on any column header, including an optional **Published** date column (year-month, from CrossRef).
 - **Automatic DOI recovery:** articles without a DOI are looked up on CrossRef by title and author; uncertain matches are saved for you to review.

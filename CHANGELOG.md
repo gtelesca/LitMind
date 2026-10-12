@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.1.2
+## v1.1.3
 
 ### Added
 - **Show or hide table columns** — right-click any column header in the Review table. Your choice is remembered.
@@ -25,7 +25,7 @@
 - Removed the "Network ↗" link in the article cards, which did not do anything.
 
 ### Notes
-- Pages and scripts are copied into a library folder the first time it is created. To use the v1.1.2 pages and scripts in a library you already have, copy the updated `Literature_database` files over yours; new columns are added to your CSV by the next update.
+- Pages and scripts are copied into a library folder the first time it is created. To use the v1.1.3 pages and scripts in a library you already have, copy the updated `Literature_database` files over yours; new columns are added to your CSV by the next update.
 
 ## v1.1.1
 
