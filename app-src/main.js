@@ -211,7 +211,7 @@ async function installPackages(env) {
 }
 
 // ── Run update script ─────────────────────────────────────────────────────────
-ipcMain.handle('run-update', async (event, { mode, apiKey }) => {
+ipcMain.handle('run-update', async (event, { scope, apiKey }) => {
   if (apiKey) saveConfig({ geminiApiKey: apiKey });
 
   const scriptPath   = path.join(DB_FOLDER, 'process_articles.py');
@@ -252,12 +252,27 @@ ipcMain.handle('run-update', async (event, { mode, apiKey }) => {
   return new Promise((resolve) => {
     // -u = unbuffered stdout/stderr, so log lines stream to the UI as they're
     // printed instead of arriving all at once when Python's pipe buffer flushes.
-    const steps = [
-      { label: 'Processing new articles…',  cmd: 'python3', args: ['-u', scriptPath, ...folderArgs] },
-      { label: 'Checking for duplicates…',  cmd: 'python3', args: ['-u', dupePath, ...folderArgs], allowCode2: true },
-      { label: 'Fetching citations…',        cmd: 'python3', args: mode === 'full' ? ['-u', enrichPath, '--full', ...folderArgs] : ['-u', enrichPath, ...folderArgs] },
-      { label: 'Building full-text index…', cmd: 'python3', args: ['-u', fulltextPath, ...folderArgs] },
-    ];
+    // Which steps run depends on scope:
+    //   'new'        — process new PDFs, check duplicates, fetch citations for the
+    //                  new ones only, extend the full-text index.
+    //   'citations'  — just refresh all citations, nothing else.
+    //   'duplicates' — just the duplicate check, nothing else.
+    //   'full'       — everything, citations refreshed for all articles.
+    const scansForNewArticles = scope === 'new' || scope === 'full';
+    const steps = [];
+    if (scansForNewArticles) {
+      steps.push({ label: 'Processing new articles…', cmd: 'python3', args: ['-u', scriptPath, ...folderArgs] });
+    }
+    if (scansForNewArticles || scope === 'duplicates') {
+      steps.push({ label: 'Checking for duplicates…', cmd: 'python3', args: ['-u', dupePath, ...folderArgs], allowCode2: true });
+    }
+    if (scope === 'citations' || scansForNewArticles) {
+      const full = scope === 'citations' || scope === 'full';
+      steps.push({ label: 'Fetching citations…', cmd: 'python3', args: full ? ['-u', enrichPath, '--full', ...folderArgs] : ['-u', enrichPath, ...folderArgs] });
+    }
+    if (scansForNewArticles) {
+      steps.push({ label: 'Building full-text index…', cmd: 'python3', args: ['-u', fulltextPath, ...folderArgs] });
+    }
 
     let stepIdx = 0;
     const stepReports = [];

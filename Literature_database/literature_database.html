@@ -834,9 +834,15 @@
       <h2 style="font-size:1rem;font-weight:600">Update Library</h2>
       <button id="update-panel-close" style="background:none;border:none;font-size:1.2rem;color:var(--text-muted);cursor:pointer">✕</button>
     </div>
-    <div id="update-mode-select" style="display:flex;gap:0.5rem;margin-bottom:1rem">
-      <button class="mode-tab active" id="mode-fast" style="flex:1">Fast — new articles only</button>
-      <button class="mode-tab" id="mode-full" style="flex:1">Full — refresh all citations</button>
+    <div id="update-mode-select" style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1rem">
+      <div style="display:flex;gap:0.5rem">
+        <button class="mode-tab active" id="mode-new" style="flex:1">New articles only</button>
+        <button class="mode-tab" id="mode-full" style="flex:1">Everything</button>
+      </div>
+      <div style="display:flex;gap:0.5rem">
+        <button class="mode-tab" id="mode-citations" style="flex:1">Citations only</button>
+        <button class="mode-tab" id="mode-duplicates" style="flex:1">Duplicate check only</button>
+      </div>
     </div>
     <div style="margin-bottom:0.8rem">
       <label style="font-size:0.8rem;color:var(--text-muted);display:block;margin-bottom:0.3rem">Gemini API Key</label>
@@ -1572,18 +1578,21 @@ if (window.litMind) {
     if (key) window.litMind.setApiKey(key);
   });
 
-  // Update mode toggle
-  let updateMode = 'fast';
-  document.getElementById('mode-fast').addEventListener('click', () => {
-    updateMode = 'fast';
-    document.getElementById('mode-fast').classList.add('active');
-    document.getElementById('mode-full').classList.remove('active');
-  });
-  document.getElementById('mode-full').addEventListener('click', () => {
-    updateMode = 'full';
-    document.getElementById('mode-full').classList.add('active');
-    document.getElementById('mode-fast').classList.remove('active');
-  });
+  // Update mode toggle — 4 mutually exclusive scopes
+  let updateScope = 'new';
+  const scopeButtons = {
+    new:        document.getElementById('mode-new'),
+    citations:  document.getElementById('mode-citations'),
+    duplicates: document.getElementById('mode-duplicates'),
+    full:       document.getElementById('mode-full'),
+  };
+  for (const [scope, btn] of Object.entries(scopeButtons)) {
+    btn.addEventListener('click', () => {
+      updateScope = scope;
+      for (const b of Object.values(scopeButtons)) b.classList.remove('active');
+      btn.classList.add('active');
+    });
+  }
 
   // Open/close update panel
   document.getElementById('update-btn').addEventListener('click', () => {
@@ -1605,7 +1614,7 @@ if (window.litMind) {
     document.getElementById('run-update-btn').textContent = 'Running…';
     document.getElementById('cancel-update-btn').style.display = '';
 
-    const result = await window.litMind.runUpdate({ mode: updateMode, apiKey });
+    const result = await window.litMind.runUpdate({ scope: updateScope, apiKey });
 
     document.getElementById('run-update-btn').disabled = false;
     document.getElementById('run-update-btn').textContent = 'Start Update';

@@ -12,12 +12,15 @@
 - **Large collaborations** — articles with more than 20 authors (the APA 7 limit) now show as "First author et al. (N authors)" in the table. The complete list is kept in a new `authors_full` column and is used for the author search, the Analytics author charts and the co-author network, so an author is always a real name, never "et al.". In the co-author network these articles count for each author but draw no links, unless you tick **Include large collaborations**.
 - README: a section explaining why citation counts (CrossRef) are lower than Google Scholar's.
 - **Literature review generation for a library** — click the 📝 icon on any library (Libraries page) to have the Assistant write a synthesized, thematically organized literature review across every article in it, with inline citations. Works up to 15 articles; above that, Gemini can start silently leaving some papers out of the synthesis, so larger libraries show a message suggesting a smaller or narrower one instead. The whole full text of every article is sent (no per-paper truncation), typically taking 10-50 seconds depending on size.
+- **Duplicate removal during Update Library** — the duplicates dialog now has a "Remove" button next to each file. It moves the PDF into a `duplicates/` folder (never deletes it), removes it from the table, and logs what happened and why in `duplicates_log.json`.
 
 ### Changed
 - The rule for abbreviating long author lists now lives in code instead of the AI prompt. The old prompt contradicted itself ("never use et al." vs "abbreviate multi-lab papers") and gave inconsistent results, including abbreviations on articles with only 6 authors.
 - The Network slider "Min. shared keywords" is now "Min. shared articles", which is what it counts.
 - Analytics year charts now include articles published before 1971 (they were silently left out).
 - The **Type** column in the Review table now wraps like the other columns.
+- Switched to `gemini-3.5-flash-lite` everywhere (article processing, Assistant chat, literature review). Google retired `gemini-2.5-flash` on 2026-12-01 and was already silently redirecting requests to the new model; this just makes it explicit instead of relying on that redirect.
+- **Update Library now has 4 focused modes instead of Fast/Full** — "New articles only" (unchanged from Fast), "Everything" (unchanged from Full), and two new narrow modes: "Citations only" (just refreshes citations, nothing else) and "Duplicate check only" (just checks for duplicates, nothing else). The duplicate check still runs automatically in "New articles only" and "Everything" since those can introduce new duplicates, but never in "Citations only".
 
 ### Fixed
 - A malformed JSON reply from Gemini is now retried immediately (up to 5 times) instead of failing the article until the next update.
