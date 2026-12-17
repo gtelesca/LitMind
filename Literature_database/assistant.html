@@ -635,7 +635,7 @@ async function callGemini(contents) {
   }
   // Browser fallback: direct call using user-supplied key
   if (!geminiKey) return { error: "NO_KEY" };
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60000);
   try {

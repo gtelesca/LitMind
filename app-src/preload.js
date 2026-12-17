@@ -14,4 +14,5 @@ contextBridge.exposeInMainWorld('litMind', {
   getFullText: (filenames) => ipcRenderer.invoke('get-fulltext', filenames),
   getLibraries:  ()        => ipcRenderer.invoke('get-libraries'),
   saveLibraries: (data)    => ipcRenderer.invoke('save-libraries', data),
+  removeDuplicate: (payload) => ipcRenderer.invoke('remove-duplicate', payload),
 });

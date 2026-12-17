@@ -340,6 +340,37 @@ ipcMain.handle('get-api-key', () => loadConfig().geminiApiKey || process.env.GEM
 ipcMain.handle('set-api-key', (event, apiKey) => { saveConfig({ geminiApiKey: apiKey }); });
 ipcMain.handle('get-db-folder', () => DB_FOLDER);
 
+// ── Resolve one file from a duplicate group (moves the PDF, never deletes it) ──
+ipcMain.handle('remove-duplicate', (event, { filename, groupType, groupKey }) => {
+  return new Promise((resolve) => {
+    const scriptPath = path.join(DB_FOLDER, 'remove_duplicate.py');
+    const env = buildEnv('');
+    const args = ['-u', scriptPath, '--folder', ROOT_FOLDER, '--filename', filename,
+                  '--group-type', groupType || '', '--group-key', groupKey || ''];
+    const proc = spawn('python3', args, { env, cwd: DB_FOLDER });
+    let stdoutBuf = '', stderrBuf = '';
+    proc.stdout.on('data', d => stdoutBuf += d.toString());
+    proc.stderr.on('data', d => stderrBuf += d.toString());
+    proc.on('error', (e) => resolve({ error: e.message }));
+    proc.on('close', () => {
+      const line = stdoutBuf.split('\n').find(l => l.startsWith('RESULT_JSON:'));
+      if (line) {
+        try {
+          const result = JSON.parse(line.slice('RESULT_JSON:'.length));
+          if (result.ok) {
+            fulltextCache = null; // full_text_index.json just changed on disk
+            resolve({ ok: true, movedTo: result.moved_to });
+            return;
+          }
+          resolve({ error: result.error || 'Unknown error' });
+          return;
+        } catch {}
+      }
+      resolve({ error: stderrBuf || 'remove_duplicate.py produced no result' });
+    });
+  });
+});
+
 // ── Full-text index (cached after first load) ──────────────────────────────────
 let fulltextCache = null;
 ipcMain.handle('get-fulltext', async (event, filenames) => {
@@ -388,7 +419,7 @@ ipcMain.handle('gemini-chat', async (event, { apiKey, contents, systemInstructio
   const key = apiKey || loadConfig().geminiApiKey || process.env.GEMINI_API_KEY;
   if (!key) return { error: 'Nessuna API key Gemini configurata.' };
 
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`;
   const body = {
     contents,
     ...(systemInstruction ? { systemInstruction: { parts: [{ text: systemInstruction }] } } : {}),

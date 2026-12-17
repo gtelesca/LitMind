@@ -29,7 +29,7 @@ RETRY_WAIT_SECONDS = 15
 TEST_MODE = False
 TEST_LIMIT = 3         # number of articles to process in test mode
 TEST_CSV = DB_FOLDER + "/literature_database_test.csv"
-MODEL = "gemini-2.5-flash"
+MODEL = "gemini-3.5-flash-lite"
 # ─────────────────────────────────────────────────────────────────────────────
 
 SYSTEM_PROMPT = """You are a scientific article analyzer. For each article provided, extract a structured summary and return it as a JSON object with exactly these keys:

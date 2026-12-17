@@ -1641,11 +1641,58 @@ if (window.litMind) {
     if (data.type === 'duplicates') {
       const dialog = document.getElementById('dupe-dialog');
       const list   = document.getElementById('dupe-list');
-      list.textContent = data.dupes.map(d => {
-        const label = d.type === 'doi' ? '[DOI]   ' : '[Title] ';
-        const key   = d.type === 'doi' ? d.key : d.key.slice(0, 80);
-        return label + key + '\n  → ' + d.files.join('\n  → ');
-      }).join('\n\n');
+      // Local working copy: files get removed from here as the user resolves them,
+      // without re-running check_duplicates.py.
+      let dupeGroups = data.dupes.map(d => ({ ...d, files: [...d.files] }));
+
+      function renderDupes() {
+        list.innerHTML = '';
+        dupeGroups = dupeGroups.filter(d => d.files.length > 1); // not a duplicate once only 1 file remains
+        if (!dupeGroups.length) {
+          list.innerHTML = '<div style="color:#8bc34a">All duplicates resolved — Continue to proceed.</div>';
+          return;
+        }
+        for (const d of dupeGroups) {
+          const label = d.type === 'doi' ? '[DOI]' : '[Title]';
+          const key   = d.type === 'doi' ? d.key : d.key.slice(0, 80);
+          const groupDiv = document.createElement('div');
+          groupDiv.style.marginBottom = '0.6rem';
+          const head = document.createElement('div');
+          head.textContent = `${label} ${key}`;
+          groupDiv.appendChild(head);
+          for (const file of d.files) {
+            const row = document.createElement('div');
+            row.style.cssText = 'display:flex;align-items:center;gap:0.4rem;margin-left:1rem';
+            const span = document.createElement('span');
+            span.textContent = '→ ' + file;
+            span.style.flex = '1';
+            const btn = document.createElement('button');
+            btn.textContent = 'Remove';
+            btn.title = 'Move this PDF to a duplicates/ folder and remove it from the library';
+            btn.style.cssText = 'padding:0.1rem 0.5rem;background:#c0392b;color:#fff;border:none;border-radius:4px;font-size:0.68rem;cursor:pointer;flex-shrink:0';
+            btn.onclick = async () => {
+              btn.disabled = true;
+              btn.textContent = '…';
+              const res = await window.litMind.removeDuplicate({ filename: file, groupType: d.type, groupKey: d.key });
+              if (res.error) {
+                btn.disabled = false;
+                btn.textContent = 'Remove';
+                span.style.color = '#f66';
+                span.textContent = '→ ' + file + '  (error: ' + res.error + ')';
+                return;
+              }
+              for (const g of dupeGroups) g.files = g.files.filter(f => f !== file);
+              renderDupes();
+            };
+            row.appendChild(span);
+            row.appendChild(btn);
+            groupDiv.appendChild(row);
+          }
+          list.appendChild(groupDiv);
+        }
+      }
+
+      renderDupes();
       dialog.style.display = 'block';
       document.getElementById('dupe-continue-btn').onclick = () => {
         dialog.style.display = 'none';
